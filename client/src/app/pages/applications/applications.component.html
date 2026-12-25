@@ -1,0 +1,138 @@
+<main class="page">
+  @if (errorMessage()) {
+    <div class="message error">{{ errorMessage() }}</div>
+  }
+  @if (successMessage()) {
+    <div class="message success">{{ successMessage() }}</div>
+  }
+
+  @if (lastApproval(); as approval) {
+    <mat-card class="approval-card">
+      <mat-card-title>Approval result — application #{{ approval.application.id }}</mat-card-title>
+      <mat-card-content>
+        <p class="approval-note">
+          One action materialized all three objects: tenant, lease, and (if a deposit is due)
+          a security-deposit charge.
+        </p>
+        <table class="approval-table">
+          <tr>
+            <th>Tenant</th>
+            <td>{{ approval.tenant.name }} (id {{ approval.tenant.id }})</td>
+          </tr>
+          <tr>
+            <th>Email / phone</th>
+            <td>{{ approval.tenant.email || '—' }} / {{ approval.tenant.phone || '—' }}</td>
+          </tr>
+          <tr>
+            <th>Lease</th>
+            <td>
+              #{{ approval.lease.id }} · {{ approval.lease.propertyName }} unit
+              {{ approval.lease.unitNumber }} · rent {{ formatAmount(approval.lease.rentAmount) }} ·
+              deposit {{ formatAmount(approval.lease.securityDeposit) }} ·
+              {{ approval.lease.startDate }} → {{ approval.lease.endDate ?? 'open-ended' }}
+            </td>
+          </tr>
+        </table>
+      </mat-card-content>
+    </mat-card>
+  }
+
+  <mat-card class="list-card">
+    <mat-card-title>Application pipeline</mat-card-title>
+    @if (auth.isApplicant()) {
+      <p class="scope-note" data-test="scope-note">Showing only your applications.</p>
+    }
+    <mat-card-content>
+      <div class="page-actions">
+        @if (auth.canSubmitApplications()) {
+          <button matButton="filled" type="button" data-test="file-application" (click)="openCreate()">
+            <mat-icon>assignment</mat-icon>
+            File an application
+          </button>
+        }
+        <mat-form-field>
+          <mat-label>Status filter</mat-label>
+          <mat-select [value]="statusFilter()" (selectionChange)="statusFilter.set($event.value)">
+            <mat-option [value]="''">All</mat-option>
+            @for (status of statusOptions; track status) {
+              <mat-option [value]="status">{{ statusLabel(status) }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <button matButton="outlined" type="button" (click)="reload()">
+          <mat-icon>refresh</mat-icon>
+          Reload
+        </button>
+      </div>
+
+      @if (visible().length === 0) {
+        <p class="empty">No applications match.</p>
+      } @else {
+        <table mat-table [dataSource]="visible()" class="apps-table">
+          <ng-container matColumnDef="id">
+            <th mat-header-cell *matHeaderCellDef>#</th>
+            <td mat-cell *matCellDef="let app">{{ app.id }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="unitNumber">
+            <th mat-header-cell *matHeaderCellDef>Unit</th>
+            <td mat-cell *matCellDef="let app">{{ app.unitNumber }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="applicant">
+            <th mat-header-cell *matHeaderCellDef>Applicant</th>
+            <td mat-cell *matCellDef="let app">
+              {{ app.applicantName }}
+              @if (app.applicantEmail) {
+                <span class="contact">{{ app.applicantEmail }}</span>
+              }
+              @if (app.applicantPhone) {
+                <span class="contact">{{ app.applicantPhone }}</span>
+              }
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="status">
+            <th mat-header-cell *matHeaderCellDef>Status</th>
+            <td mat-cell *matCellDef="let app">
+              <span class="badge">{{ statusLabel(app.status) }}</span>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="actions">
+            <th mat-header-cell *matHeaderCellDef>Actions</th>
+            <td mat-cell *matCellDef="let app" class="actions-cell">
+              @if (auth.canReviewApplications()) {
+                @if (canScreen(app)) {
+                  <button matButton="outlined" type="button" (click)="moveStatus(app, 'SCREENING')">
+                    <mat-icon>search</mat-icon>
+                    Screen
+                  </button>
+                }
+                @if (canRejectOrWithdraw(app)) {
+                  <button matButton="outlined" type="button" (click)="moveStatus(app, 'REJECTED')">
+                    <mat-icon>block</mat-icon>
+                    Reject
+                  </button>
+                  <button matButton="outlined" type="button" (click)="moveStatus(app, 'WITHDRAWN')">
+                    <mat-icon>undo</mat-icon>
+                    Withdraw
+                  </button>
+                }
+                @if (canApprove(app)) {
+                  <button matButton="filled" type="button" (click)="approve(app)">
+                    <mat-icon>check_circle</mat-icon>
+                    Approve
+                  </button>
+                }
+              }
+            </td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="tableColumns()"></tr>
+          <tr mat-row *matRowDef="let row; columns: tableColumns()"></tr>
+        </table>
+      }
+    </mat-card-content>
+  </mat-card>
+</main>

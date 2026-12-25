@@ -1,0 +1,113 @@
+<div class="workspace">
+  <!-- Mobile drawer scrim: visible only while the overlay sidebar is open. -->
+  <div class="sidebar-backdrop" [class.show]="drawerOpen()" (click)="drawerOpen.set(false)" aria-hidden="true"></div>
+
+  <!-- Sidebar: workspace identity + collapsible nav sections. On narrow
+       viewports it becomes an overlay drawer toggled from the header. -->
+  <aside
+    class="sidebar"
+    [class.hidden]="chromeHidden() || (!isMobile() && sidebarCollapsed())"
+    [class.drawer-open]="drawerOpen()"
+  >
+    <div class="identity">
+      <span class="avatar">P</span>
+      <div class="identity-text">
+        <span class="workspace-name">PropMax</span>
+        <span class="workspace-subtitle">Property management</span>
+      </div>
+    </div>
+
+    <nav class="nav">
+      @for (link of overviewLinks; track link.path) {
+        <a
+          class="nav-link"
+          [routerLink]="link.path"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: link.exact }"
+        >
+          <mat-icon>{{ link.icon }}</mat-icon>
+          <span>{{ link.label }}</span>
+        </a>
+      }
+
+      @for (section of sections(); track section.id) {
+        <div class="nav-section">
+          <button class="section-header" type="button" (click)="toggleSection(section.id)">
+            <span>{{ section.label }}</span>
+            <mat-icon>{{ sectionOpen(section.id) ? 'expand_less' : 'expand_more' }}</mat-icon>
+          </button>
+          @if (sectionOpen(section.id)) {
+            @for (link of section.links; track link.path) {
+              <a
+                class="nav-link"
+                [routerLink]="link.path"
+                routerLinkActive="active"
+                [routerLinkActiveOptions]="{ exact: link.exact }"
+              >
+                <mat-icon>{{ link.icon }}</mat-icon>
+                <span>{{ link.label }}</span>
+              </a>
+            }
+          }
+        </div>
+      }
+    </nav>
+  </aside>
+
+  <div class="main">
+    <!-- Header: sidebar toggle left (it controls the left sidebar),
+         breadcrumbs, search, current user + sign out at the far right. -->
+    <header class="header" [class.hidden]="chromeHidden()">
+      <button
+        class="sidebar-toggle"
+        type="button"
+        (click)="toggleSidebar()"
+        aria-label="Toggle sidebar"
+      >
+        <mat-icon>menu</mat-icon>
+      </button>
+
+      <nav class="breadcrumb">
+        @for (segment of breadcrumbSegments(); track $index) {
+          <span class="crumb" [class.last]="$last">{{ segment }}</span>
+          @if (!$last) {
+            <span class="separator">/</span>
+          }
+        }
+      </nav>
+
+      <div class="search">
+        <mat-icon>search</mat-icon>
+        <input type="text" placeholder="Search" aria-label="Search" />
+      </div>
+
+      <div class="header-user">
+        @if (profile(); as user) {
+          <span class="avatar small">{{ initials() }}</span>
+          <div class="header-user-text">
+            <span class="header-username">{{ user.username ?? user.email }}</span>
+            @if (user.email && user.username) {
+              <span class="header-email">{{ user.email }}</span>
+            }
+          </div>
+          @if (roleLabel(); as label) {
+            <span class="role-badge">{{ label }}</span>
+          }
+          <button class="header-signout" type="button" (click)="signOut()" aria-label="Sign out">
+            <mat-icon>logout</mat-icon>
+            <span>Sign out</span>
+          </button>
+        } @else {
+          <a class="button-link" routerLink="/login">
+            <mat-icon>login</mat-icon>
+            <span>Sign in</span>
+          </a>
+        }
+      </div>
+    </header>
+
+    <main class="canvas">
+      <router-outlet />
+    </main>
+  </div>
+</div>

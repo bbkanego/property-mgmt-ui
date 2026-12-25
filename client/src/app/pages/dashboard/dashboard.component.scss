@@ -1,0 +1,55 @@
+.dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding: 2rem 1.5rem;
+  max-width: 960px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+// Card insets (padding) come from the global .mat-mdc-card rule in
+// styles.scss — component styles are injected after it, so any padding
+// declared here would override the app-wide 16px 20px inset.
+.error-card {
+  color: var(--mat-sys-error);
+}
+
+.profile-card,
+.properties-card {
+  h2 {
+    margin: 0 0 0.75rem;
+    font-size: 1.25rem;
+  }
+}
+
+.profile-details {
+  display: flex;
+  gap: 1.5rem;
+  margin: 0 0 0.75rem;
+
+  div {
+    display: flex;
+    flex-direction: column;
+  }
+
+  dt {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  dd {
+    margin: 0;
+  }
+}
+
+.profile-note {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.properties-table {
+  width: 100%;
+}

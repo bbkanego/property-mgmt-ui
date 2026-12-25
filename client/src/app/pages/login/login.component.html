@@ -1,0 +1,52 @@
+<div class="login-page">
+  <mat-card class="login-card">
+    <div class="login-header">
+      <mat-icon class="login-icon">lock</mat-icon>
+      <h2>Sign in</h2>
+      <p class="login-hint">
+        Dummy credentials for now — any username/password works until the
+        OAuth flow is wired in.
+      </p>
+    </div>
+
+    <mat-card-content>
+      <form class="login-form" (ngSubmit)="onSubmit()">
+        <mat-form-field appearance="outline">
+          <mat-label>Username</mat-label>
+          <input
+            matInput
+            name="username"
+            [ngModel]="username()"
+            (ngModelChange)="username.set($event)"
+            autocomplete="username"
+          />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Password</mat-label>
+          <input
+            matInput
+            name="password"
+            type="password"
+            [ngModel]="password()"
+            (ngModelChange)="password.set($event)"
+            autocomplete="current-password"
+          />
+        </mat-form-field>
+
+        @if (errorMessage()) {
+          <p class="login-error">{{ errorMessage() }}</p>
+        }
+
+        <button
+          matButton="filled"
+          type="submit"
+          class="login-submit"
+          [disabled]="submitting()"
+        >
+          Sign in
+        </button>
+      </form>
+    </mat-card-content>
+  </mat-card>
+</div>

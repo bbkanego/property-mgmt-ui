@@ -1,0 +1,59 @@
+
+<main class="dashboard">
+  @if (errorMessage()) {
+    <mat-card class="error-card">
+      <p>{{ errorMessage() }}</p>
+    </mat-card>
+  }
+
+  @if (profile()) {
+    <mat-card class="profile-card">
+      <h2>Signed in</h2>
+      <dl class="profile-details">
+        <div><dt>Subject</dt><dd>{{ profile()!.subject }}</dd></div>
+        @if (profile()!.username) {
+          <div><dt>Username</dt><dd>{{ profile()!.username }}</dd></div>
+        }
+        @if (profile()!.email) {
+          <div><dt>Email</dt><dd>{{ profile()!.email }}</dd></div>
+        }
+        @if (profile()!.scope) {
+          <div><dt>Scope</dt><dd>{{ profile()!.scope }}</dd></div>
+        }
+      </dl>
+      <p class="profile-note">
+        This identity was decoded from the JWT your browser sent as
+        <code>Authorization: Bearer &lt;token&gt;</code>.
+      </p>
+    </mat-card>
+  }
+
+  <mat-card class="properties-card">
+    <h2>Properties</h2>
+    <table mat-table [dataSource]="propertyList()" class="properties-table">
+      <ng-container matColumnDef="name">
+        <th mat-header-cell *matHeaderCellDef>Name</th>
+        <td mat-cell *matCellDef="let property">{{ property.name }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="address">
+        <th mat-header-cell *matHeaderCellDef>Address</th>
+        <td mat-cell *matCellDef="let property">{{ property.address }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="units">
+        <th mat-header-cell *matHeaderCellDef>Units</th>
+        <td mat-cell *matCellDef="let property">{{ property.units }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="status">
+        <th mat-header-cell *matHeaderCellDef>Status</th>
+        <td mat-cell *matCellDef="let property">{{ property.status }}</td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="tableColumns"></tr>
+      <tr mat-row *matRowDef="let row; columns: tableColumns"></tr>
+    </table>
+  </mat-card>
+
+</main>

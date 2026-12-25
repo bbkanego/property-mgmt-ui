@@ -1,0 +1,229 @@
+<main class="page">
+  @if (errorMessage()) {
+    <div class="message error">{{ errorMessage() }}</div>
+  }
+  @if (successMessage()) {
+    <div class="message success">{{ successMessage() }}</div>
+  }
+
+  @if (lastSettlement(); as payment) {
+    <mat-card class="settlement-card">
+      <mat-card-title>Payment #{{ payment.id }} recorded</mat-card-title>
+      <mat-card-content>
+        <p>
+          {{ formatAmount(payment.amount) }} via {{ labelize(payment.paymentMethod) }}
+          @if (payment.reference) {
+            · ref {{ payment.reference }}
+          }
+          @if (payment.settledChargeIds.length > 0) {
+            — settled charge(s): {{ payment.settledChargeIds.join(', ') }}
+          } @else {
+            — standalone payment (no charges settled).
+          }
+        </p>
+      </mat-card-content>
+    </mat-card>
+  }
+
+  <mat-card class="list-card">
+    <mat-card-title>Charges</mat-card-title>
+    <mat-card-content>
+      <div class="page-actions">
+        @if (auth.canWrite()) {
+          <button matButton="filled" type="button" (click)="openCharge()">
+            <mat-icon>receipt_long</mat-icon>
+            New charge
+          </button>
+          <button matButton="outlined" type="button" (click)="openPayment()">
+            <mat-icon>payments</mat-icon>
+            Record payment
+          </button>
+        }
+        <div class="fields filter-row">
+          <mat-form-field>
+            <mat-label>Filter by lease</mat-label>
+            <mat-select
+              [value]="chargeLeaseFilter()"
+              (selectionChange)="chargeLeaseFilter.set($event.value); reload()"
+            >
+              <mat-option [value]="null">All leases</mat-option>
+              @for (lease of leases(); track lease.id) {
+                <mat-option [value]="lease.id">{{ leaseLabel(lease) }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <button matButton="outlined" type="button" (click)="toggleOverdue()">
+            <mat-icon class="toggle-icon">{{ showOverdue() ? 'visibility_off' : 'warning' }}</mat-icon>
+            {{ showOverdue() ? 'Hide overdue' : 'Show overdue' }}
+          </button>
+          <button matButton="outlined" type="button" (click)="reload()">
+            <mat-icon>refresh</mat-icon>
+            Reload
+          </button>
+        </div>
+      </div>
+
+      @if (showOverdue()) {
+        @if (overdueCharges().length === 0) {
+          <p class="note">Nothing overdue. 🎉</p>
+        } @else {
+          <table mat-table [dataSource]="overdueCharges()" class="charges-table">
+            <ng-container matColumnDef="id">
+              <th mat-header-cell *matHeaderCellDef>#</th>
+              <td mat-cell *matCellDef="let charge">{{ charge.id }}</td>
+            </ng-container>
+            <ng-container matColumnDef="contract">
+              <th mat-header-cell *matHeaderCellDef>Contract</th>
+              <td mat-cell *matCellDef="let charge">{{ contractLabel(charge) }}</td>
+            </ng-container>
+            <ng-container matColumnDef="description">
+              <th mat-header-cell *matHeaderCellDef>Description</th>
+              <td mat-cell *matCellDef="let charge">{{ charge.description }}</td>
+            </ng-container>
+            <ng-container matColumnDef="amount">
+              <th mat-header-cell *matHeaderCellDef>Amount</th>
+              <td mat-cell *matCellDef="let charge">{{ formatAmount(charge.amount) }}</td>
+            </ng-container>
+            <ng-container matColumnDef="dueDate">
+              <th mat-header-cell *matHeaderCellDef>Due</th>
+              <td mat-cell *matCellDef="let charge"><span class="overdue">{{ charge.dueDate }}</span></td>
+            </ng-container>
+            <ng-container matColumnDef="frequency">
+              <th mat-header-cell *matHeaderCellDef>Frequency</th>
+              <td mat-cell *matCellDef="let charge">{{ labelize(charge.frequency) }}</td>
+            </ng-container>
+            <ng-container matColumnDef="status">
+              <th mat-header-cell *matHeaderCellDef>Status</th>
+              <td mat-cell *matCellDef="let charge">
+                <span class="badge overdue-badge">Overdue</span>
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="actions">
+              <th mat-header-cell *matHeaderCellDef>Actions</th>
+              <td mat-cell *matCellDef="let charge" class="actions-cell">
+                @if (canVoid(charge)) {
+                  <button matButton="outlined" type="button" (click)="voidCharge(charge)">
+                    <mat-icon>block</mat-icon>
+                    Void
+                  </button>
+                }
+              </td>
+            </ng-container>
+            <tr mat-header-row *matHeaderRowDef="chargeColumns()"></tr>
+            <tr mat-row *matRowDef="let row; columns: chargeColumns()"></tr>
+          </table>
+        }
+      } @else {
+        @if (charges().length === 0) {
+          <p class="note">No charges yet.</p>
+        } @else {
+          <table mat-table [dataSource]="charges()" class="charges-table">
+            <ng-container matColumnDef="id">
+              <th mat-header-cell *matHeaderCellDef>#</th>
+              <td mat-cell *matCellDef="let charge">{{ charge.id }}</td>
+            </ng-container>
+            <ng-container matColumnDef="contract">
+              <th mat-header-cell *matHeaderCellDef>Contract</th>
+              <td mat-cell *matCellDef="let charge">{{ contractLabel(charge) }}</td>
+            </ng-container>
+            <ng-container matColumnDef="description">
+              <th mat-header-cell *matHeaderCellDef>Description</th>
+              <td mat-cell *matCellDef="let charge">{{ charge.description }}</td>
+            </ng-container>
+            <ng-container matColumnDef="amount">
+              <th mat-header-cell *matHeaderCellDef>Amount</th>
+              <td mat-cell *matCellDef="let charge">{{ formatAmount(charge.amount) }}</td>
+            </ng-container>
+            <ng-container matColumnDef="dueDate">
+              <th mat-header-cell *matHeaderCellDef>Due</th>
+              <td mat-cell *matCellDef="let charge">{{ charge.dueDate }}</td>
+            </ng-container>
+            <ng-container matColumnDef="frequency">
+              <th mat-header-cell *matHeaderCellDef>Frequency</th>
+              <td mat-cell *matCellDef="let charge">{{ labelize(charge.frequency) }}</td>
+            </ng-container>
+            <ng-container matColumnDef="status">
+              <th mat-header-cell *matHeaderCellDef>Status</th>
+              <td mat-cell *matCellDef="let charge">
+                <span class="badge">{{ labelize(charge.status) }}</span>
+                @if (charge.overdue) {
+                  <span class="badge overdue-badge">Overdue</span>
+                }
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="actions">
+              <th mat-header-cell *matHeaderCellDef>Actions</th>
+              <td mat-cell *matCellDef="let charge" class="actions-cell">
+                @if (canVoid(charge)) {
+                  <button matButton="outlined" type="button" (click)="voidCharge(charge)">
+                    <mat-icon>block</mat-icon>
+                    Void
+                  </button>
+                } @else {
+                  <span class="muted">—</span>
+                }
+              </td>
+            </ng-container>
+            <tr mat-header-row *matHeaderRowDef="chargeColumns()"></tr>
+            <tr mat-row *matRowDef="let row; columns: chargeColumns()"></tr>
+          </table>
+        }
+      }
+    </mat-card-content>
+  </mat-card>
+
+  <mat-card class="list-card">
+    <mat-card-title>Payments</mat-card-title>
+    <mat-card-content>
+      @if (payments().length === 0) {
+        <p class="note">No payments yet.</p>
+      } @else {
+        <table mat-table [dataSource]="payments()" class="payments-table">
+          <ng-container matColumnDef="id">
+            <th mat-header-cell *matHeaderCellDef>#</th>
+            <td mat-cell *matCellDef="let payment">{{ payment.id }}</td>
+          </ng-container>
+          <ng-container matColumnDef="contract">
+            <th mat-header-cell *matHeaderCellDef>Lease</th>
+            <td mat-cell *matCellDef="let payment">
+              @if (leaseFor(payment.leaseId); as lease) {
+                {{ lease.propertyName }} · unit {{ lease.unitNumber }}
+              } @else {
+                lease #{{ payment.leaseId }}
+              }
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="amount">
+            <th mat-header-cell *matHeaderCellDef>Amount</th>
+            <td mat-cell *matCellDef="let payment">{{ formatAmount(payment.amount) }}</td>
+          </ng-container>
+          <ng-container matColumnDef="paidOn">
+            <th mat-header-cell *matHeaderCellDef>Paid on</th>
+            <td mat-cell *matCellDef="let payment">{{ payment.paidOn }}</td>
+          </ng-container>
+          <ng-container matColumnDef="method">
+            <th mat-header-cell *matHeaderCellDef>Method</th>
+            <td mat-cell *matCellDef="let payment">
+              {{ labelize(payment.paymentMethod) }}
+              @if (payment.reference) {
+                <span class="contact">ref {{ payment.reference }}</span>
+              }
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="settled">
+            <th mat-header-cell *matHeaderCellDef>Settled charges</th>
+            <td mat-cell *matCellDef="let payment">
+              @if (payment.settledChargeIds.length === 0) {
+                <span class="muted">—</span>
+              } @else {
+                {{ payment.settledChargeIds.join(', ') }}
+              }
+            </td>
+          </ng-container>
+          <tr mat-header-row *matHeaderRowDef="paymentColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: paymentColumns"></tr>
+        </table>
+      }
+    </mat-card-content>
+  </mat-card>
+</main>

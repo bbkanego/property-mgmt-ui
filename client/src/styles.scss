@@ -1,0 +1,233 @@
+// Include theming for Angular Material with `mat.theme()`.
+// This Sass mixin will define CSS variables that are used for styling Angular Material
+// components according to the Material 3 design spec.
+// Learn more about theming and how to use it for your application's
+// custom components at https://material.angular.dev/guide/theming
+@use '@angular/material' as mat;
+
+// ---------------------------------------------------------------------------
+// Workspace design tokens (Linear/Asana-flavored baseline).
+//
+// Material's component styles read `var(--component-token, var(--sys-token))`
+// with fallbacks, so overriding the component tokens below retunes every
+// Material widget without touching per-page code.
+// ---------------------------------------------------------------------------
+:root {
+  // Surfaces
+  --ws-canvas: #ffffff;
+  --ws-sidebar: #f7f8fa;
+  --ws-search: #f3f4f6;
+  --ws-divider: #e5e7eb; // panels
+  --ws-row-divider: #f3f4f6; // table rows
+
+  // Text
+  --ws-text: #111827; // primary
+  --ws-text-secondary: #4b5563; // body
+  --ws-text-muted: #9ca3af; // metadata / ids
+  --ws-nav-text: #374151;
+
+  // Brand
+  --ws-primary: #6366f1; // indigo buttons
+  --ws-primary-hover: #4f46e5;
+  --ws-accent: #7c3aed; // violet checkboxes / active indicators
+}
+
+html {
+  height: 100%;
+  @include mat.theme(
+    (
+      color: (
+        primary: mat.$azure-palette,
+        tertiary: mat.$blue-palette,
+      ),
+      typography: Inter,
+      density: 0,
+    )
+  );
+}
+
+html {
+  // System palette retuned to the workspace colors (buttons, checkboxes,
+  // dialogs, chips all follow these).
+  --mat-sys-primary: var(--ws-primary);
+  --mat-sys-on-primary: #ffffff;
+  --mat-sys-primary-container: var(--ws-primary-hover);
+  --mat-sys-on-primary-container: #ffffff;
+  --mat-sys-surface: var(--ws-canvas);
+  --mat-sys-surface-variant: var(--ws-search);
+  --mat-sys-on-surface: var(--ws-text);
+  --mat-sys-on-surface-variant: var(--ws-text-secondary);
+  --mat-sys-outline: var(--ws-divider);
+  --mat-sys-outline-variant: var(--ws-row-divider);
+
+  // Typography: page title 16/600, body 13, metadata 11-12.
+  --mat-sys-body-large-font: Inter;
+  --mat-sys-body-large-size: 13px;
+  --mat-sys-body-large-line-height: 1.5;
+  --mat-sys-body-medium-font: Inter;
+  --mat-sys-body-medium-size: 13px;
+  --mat-sys-body-medium-line-height: 1.5;
+  --mat-sys-body-small-font: Inter;
+  --mat-sys-body-small-size: 11px;
+  --mat-sys-body-small-line-height: 1.45;
+  --mat-sys-label-large-font: Inter;
+  --mat-sys-label-large-size: 13px;
+  --mat-sys-label-large-weight: 500;
+  --mat-sys-title-large-font: Inter;
+  --mat-sys-title-large-size: 16px;
+  --mat-sys-title-large-weight: 600;
+  --mat-sys-headline-large-font: Inter;
+  --mat-sys-headline-large-size: 16px;
+  --mat-sys-headline-large-weight: 600;
+
+  // Dialogs: Material 22 caps every dialog pane at 560px via this variable
+  // (styles in @angular/material/dialog). Raise the cap so dialogs sized
+  // with DIALOG_WIDTH ('720px' in dialogs.component.ts) render at full
+  // width; small screens still clamp via --mat-dialog-container-small-*.
+  --mat-dialog-container-max-width: 720px;
+}
+
+body {
+  // Default the application to a light color theme. This can be changed to
+  // `dark` to enable the dark color theme, or to `light dark` to defer to the
+  // user's system settings.
+  color-scheme: light;
+
+  background-color: var(--ws-canvas);
+  color: var(--ws-text);
+  font-family:
+    'Inter',
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  font-size: 13px;
+  font-weight: 400;
+
+  // Reset the user agent margin.
+  margin: 0;
+  height: 100%;
+}
+
+/* You can add global styles to this file, and also import other style files */
+
+// ---------------------------------------------------------------------------
+// Global Material retuning (component tokens take precedence over system vars).
+// ---------------------------------------------------------------------------
+html {
+  // Buttons: 6px radius, 13px/500 labels, tighter height.
+  --mat-button-filled-container-shape: 6px;
+  --mat-button-outlined-container-shape: 6px;
+  --mat-button-elevated-container-shape: 6px;
+  --mat-button-filled-label-text-size: 13px;
+  --mat-button-outlined-label-text-size: 13px;
+  --mat-button-elevated-label-text-size: 13px;
+  --mat-button-filled-label-text-weight: 500;
+  --mat-button-outlined-label-text-weight: 500;
+  --mat-button-elevated-label-text-weight: 500;
+  --mat-button-filled-container-height: 34px;
+  --mat-button-outlined-container-height: 34px;
+  --mat-button-elevated-container-height: 34px;
+
+  // Cards: 8px radius with a hairline border instead of elevation shadow.
+  --mat-card-elevated-container-shape: 8px;
+  --mat-card-filled-container-shape: 8px;
+  --mat-card-outlined-container-shape: 8px;
+
+  // Tables: 12px muted headers, ~44px rows, hairline dividers.
+  --mat-table-header-container-height: 40px;
+  --mat-table-row-item-container-height: 44px;
+  --mat-table-header-headline-size: 12px;
+  --mat-table-header-headline-weight: 500;
+  --mat-table-header-headline-color: var(--ws-text-muted);
+  --mat-table-row-item-label-text-size: 13px;
+  --mat-table-row-item-label-text-color: var(--ws-text-secondary);
+  --mat-table-row-item-outline-color: var(--ws-row-divider);
+  --mat-table-row-item-outline-width: 1px;
+
+  // Checkbox: violet when checked.
+  --mat-checkbox-selected-icon-color: var(--ws-accent);
+  --mat-checkbox-selected-checkmark-color: #ffffff;
+  --mat-checkbox-selected-icon-size: 16px;
+
+  // Cards: flat hairline ring instead of elevation shadow (the elevated
+  // card's box-shadow is token-driven, so a 1px ring reads as a border).
+  --mat-card-elevated-container-elevation: 0 0 0 1px var(--ws-divider);
+  --mat-card-outlined-outline-color: var(--ws-divider);
+
+  // Form fields: hairline border only (M3 outlined fields have no fill).
+  --mat-form-field-outlined-outline-color: var(--ws-divider);
+}
+
+// ---------------------------------------------------------------------------
+// Shared button-like styling for routerLink anchors AND plain buttons: the
+// class is pure CSS (no matButton directive), so both look identical.
+// ---------------------------------------------------------------------------
+.button-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.9rem;
+  border-radius: 6px;
+  border: 1px solid var(--ws-divider);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  color: var(--ws-text-secondary);
+  background: var(--ws-canvas);
+  cursor: pointer;
+}
+
+.button-link:hover {
+  background: var(--ws-search);
+}
+
+.button-link.primary {
+  background: var(--ws-primary);
+  border-color: var(--ws-primary);
+  color: #ffffff;
+  // Breathing room when the button sits inside a card heading row (the
+  // card inset alone is not enough — the button should never kiss an edge).
+  margin-inline: 0.5rem;
+}
+
+.button-link.primary:hover {
+  background: var(--ws-primary-hover);
+}
+
+.button-link mat-icon {
+  font-size: 1rem;
+  width: auto;
+  height: auto;
+}
+
+// ---------------------------------------------------------------------------
+// Card insets: every card in this app puts its content directly inside
+// <mat-card> (no <mat-card-header> wrapper), and Material only pads
+// title/content when they sit inside a header — so headings, tables and
+// buttons would otherwise touch the card edges. Put the inset on the card
+// itself and strip the child defaults that would double it. These rules are
+// appended after the mat.theme() include above, so on equal specificity
+// they win over Material's own :first-child/:last-child padding rules.
+// ---------------------------------------------------------------------------
+.mat-mdc-card {
+  padding: 16px 20px;
+}
+
+// The :first-child/:last-child variants are listed explicitly because
+// Material ships those rules at (0,2,0) and injects them as a runtime style
+// tag after this stylesheet — the tie would otherwise go to Material.
+.mat-mdc-card > .mat-mdc-card-title,
+.mat-mdc-card > .mat-mdc-card-content,
+.mat-mdc-card > .mat-mdc-card-actions,
+.mat-mdc-card > .mat-mdc-card-content:first-child,
+.mat-mdc-card > .mat-mdc-card-content:last-child {
+  padding: 0;
+}
+
+// Gap between a card's heading and the content below it, so table rows
+// (and their action buttons) never butt up against the title.
+.mat-mdc-card > .mat-mdc-card-title + .mat-mdc-card-content {
+  padding-top: 12px;
+}

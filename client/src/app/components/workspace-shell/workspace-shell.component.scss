@@ -1,0 +1,393 @@
+// Three-column workspace layout: sidebar (216px), header (52px), canvas.
+.workspace {
+  display: flex;
+  height: 100%;
+}
+
+// ---------------------------------------------------------------------------
+// Sidebar
+// ---------------------------------------------------------------------------
+.sidebar {
+  width: 216px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  background: var(--ws-sidebar);
+  border-right: 1px solid var(--ws-divider);
+  overflow-y: auto;
+}
+
+.sidebar.hidden {
+  display: none;
+}
+
+// Workspace identity block.
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.9rem 0.9rem 0.75rem;
+}
+
+.avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #111827;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 600;
+  flex: none;
+}
+
+.avatar.small {
+  width: 24px;
+  height: 24px;
+  font-size: 11px;
+}
+
+.identity-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.workspace-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ws-text);
+}
+
+.workspace-subtitle {
+  font-size: 11px;
+  font-weight: 500;
+  color: #6b7280;
+}
+
+// Navigation links.
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.25rem 0.6rem;
+  flex: 1;
+}
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.6rem;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ws-nav-text);
+  text-decoration: none;
+}
+
+.nav-link:hover {
+  background: var(--ws-search);
+}
+
+.nav-link.active {
+  background: rgb(99 102 241 / 8%); // indigo tint
+  color: var(--ws-text);
+  font-weight: 600;
+}
+
+.nav-link mat-icon {
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+  color: inherit;
+}
+
+// Collapsible sections.
+.nav-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.4rem 0.6rem;
+  border: none;
+  background: none;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ws-text-muted);
+  cursor: pointer;
+}
+
+.section-header:hover {
+  background: var(--ws-search);
+  color: var(--ws-text-secondary);
+}
+
+.section-header mat-icon {
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+  color: inherit;
+}
+
+// Header user block (far right): avatar, username/email, sign out.
+.header-user {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.header-user-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.header-username {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ws-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 160px;
+}
+
+.header-email {
+  font-size: 11px;
+  color: var(--ws-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 160px;
+}
+
+// Role badge next to the username (Admin / Manager / Viewer / Applicant).
+.role-badge {
+  padding: 0.15rem 0.45rem;
+  border: 1px solid var(--ws-divider);
+  border-radius: 999px;
+  background: var(--ws-search);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ws-text-secondary);
+  white-space: nowrap;
+  flex: none;
+}
+
+.header-signout {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.6rem;
+  border: none;
+  background: none;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ws-text-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.header-signout:hover {
+  background: var(--ws-search);
+  color: var(--ws-text);
+}
+
+.header-signout mat-icon {
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+  color: inherit;
+}
+
+// Mobile drawer scrim (only rendered/visible while the drawer is open).
+.sidebar-backdrop {
+  display: none;
+}
+
+// ---------------------------------------------------------------------------
+// Main column: header + canvas
+// ---------------------------------------------------------------------------
+.main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.header {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 1rem;
+  height: 52px;
+  background: var(--ws-canvas);
+  border-bottom: 1px solid var(--ws-divider);
+  padding: 0 1rem;
+}
+
+.header.hidden {
+  display: none;
+}
+
+// Breadcrumbs: muted segments, darker active crumb.
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 13px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.crumb {
+  color: var(--ws-text-muted);
+  font-weight: 500;
+}
+
+.crumb.last {
+  color: var(--ws-text);
+  font-weight: 600;
+}
+
+.separator {
+  color: var(--ws-text-muted);
+}
+
+// Centered search bar (~260px × 32px, gray fill).
+.search {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  width: 260px;
+  height: 32px;
+  padding: 0 0.6rem;
+  background: var(--ws-search);
+  border: 1px solid var(--ws-divider);
+  border-radius: 6px;
+}
+
+.search mat-icon {
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+  color: var(--ws-text-muted);
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--ws-text-secondary);
+  outline: none;
+}
+
+.search input::placeholder {
+  color: var(--ws-text-muted);
+}
+
+// Sidebar toggle (far LEFT of the header — it controls the left sidebar).
+.sidebar-toggle {
+  justify-self: start;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: none;
+  border-radius: 6px;
+  color: var(--ws-text-secondary);
+  cursor: pointer;
+}
+
+.sidebar-toggle:hover {
+  background: var(--ws-search);
+  color: var(--ws-text);
+}
+
+.sidebar-toggle mat-icon {
+  font-size: 20px;
+  width: 20px;
+  height: 20px;
+  color: inherit;
+}
+
+// White canvas around the routed page.
+.canvas {
+  flex: 1;
+  overflow-y: auto;
+  background: var(--ws-canvas);
+}
+
+// ---------------------------------------------------------------------------
+// Responsive: phones & tablets (≤1024px) turn the sidebar into an overlay
+// drawer with a scrim; the search box yields space to the content.
+// ---------------------------------------------------------------------------
+@media (max-width: 1024px) {
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 240px;
+    z-index: 40;
+    transform: translateX(-105%);
+    transition: transform 0.22s ease;
+    box-shadow: 4px 0 18px rgb(0 0 0 / 12%);
+  }
+
+  .sidebar.drawer-open {
+    transform: translateX(0);
+  }
+
+  .sidebar-backdrop.show {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgb(0 0 0 / 45%);
+    z-index: 30;
+  }
+
+  .search {
+    display: none;
+  }
+
+  .header-email {
+    display: none;
+  }
+}
+
+// Very narrow: drop the username/email text, keep avatar + icon buttons.
+@media (max-width: 640px) {
+  .header-user-text {
+    display: none;
+  }
+
+  .header-signout span {
+    display: none;
+  }
+
+  .breadcrumb {
+    font-size: 12px;
+  }
+}

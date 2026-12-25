@@ -1,0 +1,211 @@
+import { Component, inject, signal, computed } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
+import { MatButton } from '@angular/material/button';
+import { MatCard, MatCardTitle, MatCardContent } from '@angular/material/card';
+import { MatFormField, MatLabel } from '@angular/material/form-field';
+import { MatSelect, MatOption } from '@angular/material/select';
+import { MatIcon } from '@angular/material/icon';
+import {
+  MatTable,
+  MatColumnDef,
+  MatHeaderCell,
+  MatHeaderCellDef,
+  MatHeaderRow,
+  MatHeaderRowDef,
+  MatCell,
+  MatCellDef,
+  MatRow,
+  MatRowDef,
+} from '@angular/material/table';
+import { BillingService } from '../../services/billing.service';
+import { LeasingService } from '../../services/leasing.service';
+import { AuthService } from '../../services/auth.service';
+import { apiErrorMessage } from '../../utils/api';
+import { formatAmount, labelize } from '../../utils/format';
+import type {
+  ChargeResponse,
+  LeaseResponse,
+  PaymentResponse,
+} from '../../models/api-types';
+import { ChargeDialog, PaymentDialog, DIALOG_WIDTH } from '../../components/dialogs/dialogs.component';
+
+/**
+ * Billing: charges, payments, and the AR overdue scan.
+ *
+ * Charge creation and payment recording (with settlement picker) live in
+ * dialogs — ChargeDialog closes with the created batch (POST /api/charges
+ * answers an ARRAY: recurring frequencies fan out server-side, ONE_TIME +
+ * occurrences > 1 is a 400) and PaymentDialog with the PaymentResponse.
+ * Only OPEN charges can be voided inline (PAID/VOID → 409, message shows).
+ * Payment filters: chargeId wins over leaseId server-side; this UI only
+ * ever sends leaseId.
+ */
+@Component({
+  selector: 'app-billing',
+  imports: [
+    MatButton,
+    MatCard,
+    MatCardTitle,
+    MatCardContent,
+    MatFormField,
+    MatLabel,
+    MatSelect,
+    MatOption,
+    MatIcon,
+    MatTable,
+    MatColumnDef,
+    MatHeaderCell,
+    MatHeaderCellDef,
+    MatHeaderRow,
+    MatHeaderRowDef,
+    MatCell,
+    MatCellDef,
+    MatRow,
+    MatRowDef,
+  ],
+  templateUrl: './billing.component.html',
+  styleUrl: './billing.component.scss',
+})
+export class BillingComponent {
+  private readonly api = inject(BillingService);
+  private readonly leasingApi = inject(LeasingService);
+  private readonly dialogs = inject(MatDialog);
+
+  /**
+   * Role capabilities for template gating (server re-checks everything;
+   * this is UX only). Public because the template reads it.
+   */
+  readonly auth = inject(AuthService);
+
+  readonly charges = signal<ChargeResponse[]>([]);
+  readonly overdueCharges = signal<ChargeResponse[]>([]);
+  readonly payments = signal<PaymentResponse[]>([]);
+  readonly leases = signal<LeaseResponse[]>([]);
+  readonly showOverdue = signal(false);
+  readonly chargeLeaseFilter = signal<number | null>(null);
+  readonly errorMessage = signal<string | null>(null);
+  readonly successMessage = signal<string | null>(null);
+  readonly lastSettlement = signal<PaymentResponse | null>(null);
+  /** The actions column (Void) exists only for roles that can write. */
+  readonly chargeColumns = computed<string[]>(() =>
+    this.auth.canWrite()
+      ? ['id', 'contract', 'description', 'amount', 'dueDate', 'frequency', 'status', 'actions']
+      : ['id', 'contract', 'description', 'amount', 'dueDate', 'frequency', 'status'],
+  );
+  readonly paymentColumns = ['id', 'contract', 'amount', 'paidOn', 'method', 'settled'] as const;
+
+  constructor() {
+    this.reload();
+    this.leasingApi.listLeases().subscribe({
+      next: (items) => this.leases.set(items),
+      error: (err) => this.errorMessage.set(apiErrorMessage(err)),
+    });
+  }
+
+  reload(): void {
+    const leaseId = this.chargeLeaseFilter();
+    this.api.listCharges(leaseId ?? undefined).subscribe({
+      next: (items) => {
+        this.charges.set(items);
+        this.errorMessage.set(null);
+      },
+      error: (err) => this.errorMessage.set(apiErrorMessage(err)),
+    });
+    this.api.listPayments().subscribe({
+      next: (items) => this.payments.set(items),
+      error: (err) => this.errorMessage.set(apiErrorMessage(err)),
+    });
+  }
+
+  /** Opens the charge dialog; reloads on success (201 carries an array). */
+  openCharge(): void {
+    const ref = this.dialogs.open(ChargeDialog, { data: { leases: this.leases() }, width: DIALOG_WIDTH });
+    ref.afterClosed().subscribe((created: ChargeResponse[] | undefined) => {
+      if (created && created.length > 0) {
+        this.successMessage.set(
+          `Created ${created.length} charge${created.length === 1 ? '' : 's'} (#${created[0].id}` +
+            `${created.length > 1 ? `–#${created[created.length - 1].id}` : ''}).`,
+        );
+        this.errorMessage.set(null);
+        this.reload();
+      }
+    });
+  }
+
+  /** Opens the payment dialog (settlement picker included). */
+  openPayment(): void {
+    const ref = this.dialogs.open(PaymentDialog, {
+      width: DIALOG_WIDTH,
+      data: {
+        charges: this.charges(),
+        leases: this.leases(),
+      },
+    });
+    ref.afterClosed().subscribe((payment: PaymentResponse | undefined) => {
+      if (payment) {
+        // Settled charges flip to PAID atomically — refetch to show truth.
+        this.lastSettlement.set(payment);
+        this.successMessage.set(
+          `Payment #${payment.id} recorded` +
+            (payment.settledChargeIds.length > 0
+              ? ` — settled charges #${payment.settledChargeIds.join(', #')}.`
+              : '.'),
+        );
+        this.errorMessage.set(null);
+        this.reload();
+      }
+    });
+  }
+
+  toggleOverdue(): void {
+    const showing = this.showOverdue();
+    this.showOverdue.set(!showing);
+    if (!showing) {
+      this.api.listOverdueCharges().subscribe({
+        next: (items) => {
+          this.overdueCharges.set(items);
+          this.errorMessage.set(null);
+        },
+        error: (err) => this.errorMessage.set(apiErrorMessage(err)),
+      });
+    }
+  }
+
+  /** Only OPEN charges can be voided; PAID/VOID conflict on the server. */
+  canVoid(charge: ChargeResponse): boolean {
+    return charge.status === 'OPEN';
+  }
+
+  voidCharge(charge: ChargeResponse): void {
+    this.api.voidCharge(charge.id).subscribe({
+      next: (updated) => {
+        const items = this.charges().map((c) => (c.id === updated.id ? updated : c));
+        this.charges.set(items);
+        this.successMessage.set(`Charge #${charge.id} voided.`);
+        this.errorMessage.set(null);
+      },
+      error: (err) => this.errorMessage.set(apiErrorMessage(err)),
+    });
+  }
+
+  contractLabel(charge: ChargeResponse): string {
+    return `${charge.propertyName} · unit ${charge.unitNumber} · lease #${charge.leaseId}`;
+  }
+
+  /** Look up a lease for payment rows; undefined if it's not loaded. */
+  leaseFor(leaseId: number): LeaseResponse | undefined {
+    return this.leases().find((lease) => lease.id === leaseId);
+  }
+
+  leaseLabel(lease: LeaseResponse): string {
+    return `#${lease.id} — ${lease.propertyName} unit ${lease.unitNumber}`;
+  }
+
+  labelize(value: string): string {
+    return labelize(value);
+  }
+
+  formatAmount(amount: number): string {
+    return formatAmount(amount);
+  }
+}

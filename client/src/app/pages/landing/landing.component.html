@@ -1,0 +1,44 @@
+<mat-toolbar color="primary">
+  <mat-icon>home_work</mat-icon>
+  <span class="toolbar-title">Property Management</span>
+  <span class="toolbar-spacer"></span>
+  <button matButton="outlined" routerLink="/login">Sign in</button>
+</mat-toolbar>
+
+<main class="landing">
+  <section class="hero">
+    <h1>Manage your properties with ease</h1>
+    <p class="hero-subtitle">
+      A simple starting point for a property management platform — keep tabs
+      on your portfolio, units, and maintenance in one place.
+    </p>
+    <div class="hero-actions">
+      <button matButton="filled" routerLink="/dashboard">Open the dashboard</button>
+      <button matButton="tonal" routerLink="/login">Sign in</button>
+    </div>
+  </section>
+
+  <section class="features">
+    <mat-card class="feature-card">
+      <mat-icon class="feature-icon">domain</mat-icon>
+      <h3>Portfolio overview</h3>
+      <p>See all of your properties and their current status at a glance.</p>
+    </mat-card>
+
+    <mat-card class="feature-card">
+      <mat-icon class="feature-icon">apartment</mat-icon>
+      <h3>Unit tracking</h3>
+      <p>Keep an eye on unit counts, availability, and occupancy.</p>
+    </mat-card>
+
+    <mat-card class="feature-card">
+      <mat-icon class="feature-icon">build</mat-icon>
+      <h3>Maintenance</h3>
+      <p>Track maintenance status across your portfolio.</p>
+    </mat-card>
+  </section>
+</main>
+
+<footer class="landing-footer">
+  <p>Property Management &mdash; demo scaffold (Angular + Node BFF)</p>
+</footer>
