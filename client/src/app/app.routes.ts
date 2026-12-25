@@ -29,6 +29,13 @@ export const routes: Routes = [
       (await import('./pages/login/login.component')).LoginComponent,
   },
   {
+    // Public: new applicants self-register here (backend provisions an
+    // APPLICANT account and returns a signed-in token).
+    path: 'register',
+    loadComponent: async () =>
+      (await import('./pages/register/register.component')).RegisterComponent,
+  },
+  {
     path: 'dashboard',
     canActivate: [authGuard],
     loadComponent: async () =>

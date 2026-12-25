@@ -1,0 +1,64 @@
+// Mirrors the login page's layout so the two public forms feel like one
+// family (same card width, spacing, and error styling).
+.register-page {
+  display: flex;
+  justify-content: center;
+  padding: 3rem 1.5rem;
+}
+
+.register-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 1.5rem;
+}
+
+.register-header {
+  text-align: center;
+  margin-bottom: 1rem;
+
+  .register-icon {
+    color: var(--mat-sys-primary);
+  }
+
+  h2 {
+    margin: 0.5rem 0 0.25rem;
+  }
+
+  .register-hint {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+.register-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+
+  mat-form-field {
+    width: 100%;
+  }
+}
+
+.register-error {
+  margin: 0;
+  color: var(--mat-sys-error);
+  font-size: 0.875rem;
+}
+
+.register-submit {
+  width: 100%;
+  margin-top: 0.5rem;
+}
+
+.register-alt {
+  margin: 0.75rem 0 0;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--mat-sys-on-surface-variant);
+
+  a {
+    color: var(--mat-sys-primary);
+  }
+}

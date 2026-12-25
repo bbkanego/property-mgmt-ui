@@ -112,13 +112,36 @@ export class AuthService {
   );
 
   /**
-   * Dummy login: posts credentials to the BFF, stores the returned JWT in
+   * Sign in: posts credentials to the BFF, stores the returned JWT in
    * memory AND sessionStorage (survives refresh), and records its expiry.
    * TODO: swap for the OAuth authorization-code flow (see notes above).
    */
   login(username: string, password: string): Observable<LoginResponse> {
+    return this.signIn(`${API_BASE_URL}/api/auth/login`, { username, password });
+  }
+
+  /**
+   * Self-service registration: posts to /api/auth/register, which provisions
+   * an APPLICANT account and returns a token for it in the same LoginResponse
+   * shape login() uses. The session is stored exactly as after login, so the
+   * new user lands signed in and can file applications immediately.
+   *
+   * Email is optional (the backend column is nullable); pass null to skip it.
+   */
+  register(username: string, email: string | null, password: string): Observable<LoginResponse> {
+    return this.signIn(`${API_BASE_URL}/api/auth/register`, { username, email, password });
+  }
+
+  /**
+   * Shared POST + session handling for login and register: both hand back a
+   * LoginResponse, so storing the token and priming the profile is identical.
+   */
+  private signIn(
+    url: string,
+    body: { username: string; email?: string | null; password: string },
+  ): Observable<LoginResponse> {
     return this.http
-      .post<LoginResponse>(`${API_BASE_URL}/api/auth/login`, { username, password })
+      .post<LoginResponse>(url, body)
       .pipe(
         tap((response) => {
           this.accessToken.set(response.accessToken);
@@ -129,7 +152,7 @@ export class AuthService {
             expiresAt: Date.now() + response.expiresIn * 1000,
           });
         }),
-        // Prime the role (GET /api/me) before the login resolves so the
+        // Prime the role (GET /api/me) before the call resolves so the
         // post-login redirect and first guarded navigation see it.
         switchMap((response) => this.ensureProfile().pipe(mapTo(response))),
       );

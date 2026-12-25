@@ -32,6 +32,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   maintenance: 'Maintenance',
   payouts: 'Payouts',
   login: 'Sign in',
+  register: 'Create account',
 };
 
 /**
@@ -134,7 +135,7 @@ export class WorkspaceShellComponent {
       .subscribe(({ urlAfterRedirects }) => {
         const segments = (urlAfterRedirects ?? '').split('/').filter((s) => s.length > 0);
         const first = segments[0] ?? '';
-        this.chromeHidden.set(first === '' || first === 'login');
+        this.chromeHidden.set(first === '' || first === 'login' || first === 'register');
         this.breadcrumbSegments.set(segments.map((s) => SEGMENT_LABELS[s] ?? s));
         // Navigating away closes the mobile drawer.
         this.drawerOpen.set(false);

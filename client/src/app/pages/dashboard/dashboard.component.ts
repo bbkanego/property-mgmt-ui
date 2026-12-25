@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { MatCard } from '@angular/material/card';
 import {
   MatTable,
@@ -16,14 +16,16 @@ import { AuthService, type UserProfile } from '../../services/auth.service';
 import { PropertyService } from '../../services/property.service';
 import type { PropertyResponse } from '../../models/api-types';
 import { apiErrorMessage } from '../../utils/api';
+import { labelize } from '../../utils/format';
 
 /**
- * Placeholder dashboard shown after sign-in.
+ * Dashboard shown after sign-in.
  *
- * It demonstrates the OAuth/JWT provisioning end to end:
- *   - GET /api/me  — echoes the identity decoded from the bearer token.
- *   - GET /api/properties — a protected sample endpoint.
- * Both calls carry `Authorization: Bearer <token>` via the auth interceptor.
+ * Profile card: a friendly greeting built from the identity behind the
+ * bearer token (GET /api/me) plus a role chip — no raw JWT internals.
+ * Below it, the properties table (GET /api/properties, a protected
+ * endpoint). Both calls carry `Authorization: Bearer <token>` via the
+ * auth interceptor.
  */
 @Component({
   selector: 'app-dashboard',
@@ -51,6 +53,21 @@ export class DashboardComponent {
   readonly propertyList = signal<PropertyResponse[]>([]);
   readonly errorMessage = signal<string | null>(null);
   readonly tableColumns = ['name', 'address', 'units', 'status'] as const;
+
+  /** Name to greet by: username, else email, else a neutral fallback. */
+  readonly displayName = computed(() => {
+    const p = this.profile();
+    return p?.username ?? p?.email ?? 'there';
+  });
+
+  /**
+   * Display label for the role chip (null until the profile resolves).
+   * The auth service already fails closed to VIEWER on missing/unknown roles.
+   */
+  readonly roleLabel = computed(() => {
+    const role = this.auth.userRole();
+    return role === null ? null : labelize(role);
+  });
 
   constructor() {
     // authGuard already verified the session before this page loaded.

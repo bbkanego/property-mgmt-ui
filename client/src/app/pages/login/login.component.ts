@@ -1,31 +1,42 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatButton } from '@angular/material/button';
 import { MatCard, MatCardContent } from '@angular/material/card';
 import { MatIcon } from '@angular/material/icon';
 import { AuthService } from '../../services/auth.service';
+import { apiErrorMessage } from '../../utils/api';
 
 /**
- * Dummy login page.
+ * Sign-in page.
  *
- * Posts credentials to the BFF's placeholder `/api/auth/login` endpoint and
- * stores the returned JWT. The token is then attached to every subsequent
- * API call by the auth interceptor as `Authorization: Bearer <token>`.
+ * Posts credentials to the BFF's `/api/auth/login` endpoint (proxied to the
+ * backend) and stores the returned JWT. The token is then attached to every
+ * subsequent API call by the auth interceptor as
+ * `Authorization: Bearer <token>`. New users without an account can jump to
+ * `/register`, which provisions an APPLICANT account.
  *
  * OAuth provisioning notes
  * ------------------------
- * This page is deliberately minimal because it will be replaced by (or sit
- * alongside) the real OAuth flow: a redirect to the identity provider's
- * authorization endpoint, with the authorization code exchanged for an
- * access token (via the BFF). The AuthService.login() call is the single
- * seam where that swap happens.
+ * The AuthService.login() call is the single seam where this could later be
+ * swapped for an OAuth redirect + authorization-code exchange (via the BFF)
+ * without touching this page.
  */
 @Component({
   selector: 'app-login',
-  imports: [FormsModule, MatFormField, MatLabel, MatInput, MatButton, MatCard, MatCardContent, MatIcon],
+  imports: [
+    FormsModule,
+    RouterLink,
+    MatFormField,
+    MatLabel,
+    MatInput,
+    MatButton,
+    MatCard,
+    MatCardContent,
+    MatIcon,
+  ],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss',
 })
@@ -59,11 +70,11 @@ export class LoginComponent {
         const destination = this.auth.isApplicant() ? '/applications' : '/dashboard';
         this.router.navigate([destination]);
       },
-      error: () => {
+      error: (err) => {
         this.submitting.set(false);
-        this.errorMessage.set(
-          'Sign-in failed. Make sure the server is running (npm run dev inside server/).',
-        );
+        // Surface the backend's message (e.g. "Invalid username or password")
+        // rather than a generic failure string.
+        this.errorMessage.set(apiErrorMessage(err));
       },
     });
   }

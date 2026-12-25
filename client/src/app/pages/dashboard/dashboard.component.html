@@ -8,23 +8,15 @@
 
   @if (profile()) {
     <mat-card class="profile-card">
-      <h2>Signed in</h2>
-      <dl class="profile-details">
-        <div><dt>Subject</dt><dd>{{ profile()!.subject }}</dd></div>
-        @if (profile()!.username) {
-          <div><dt>Username</dt><dd>{{ profile()!.username }}</dd></div>
+      <div class="profile-greeting">
+        <h2>Welcome back, {{ displayName() }}</h2>
+        @if (roleLabel(); as label) {
+          <span class="role-chip">{{ label }}</span>
         }
-        @if (profile()!.email) {
-          <div><dt>Email</dt><dd>{{ profile()!.email }}</dd></div>
-        }
-        @if (profile()!.scope) {
-          <div><dt>Scope</dt><dd>{{ profile()!.scope }}</dd></div>
-        }
-      </dl>
-      <p class="profile-note">
-        This identity was decoded from the JWT your browser sent as
-        <code>Authorization: Bearer &lt;token&gt;</code>.
-      </p>
+      </div>
+      @if (profile()!.email) {
+        <p class="profile-subline">{{ profile()!.email }}</p>
+      }
     </mat-card>
   }
 
