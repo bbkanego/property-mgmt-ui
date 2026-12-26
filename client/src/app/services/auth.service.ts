@@ -1,13 +1,26 @@
 import { Injectable, inject, signal, computed } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, tap, switchMap, mapTo, map, of } from 'rxjs';
+import { Observable, tap, switchMap, mapTo, map, of, throwError } from 'rxjs';
 import { API_BASE_URL } from '../config';
 
-/** Response shape of the BFF's (dummy) login endpoint. */
+/** Shape every sign-in flow returns: a fresh app JWT and its lifetime. */
 export interface LoginResponse {
   accessToken: string;
   tokenType: 'Bearer';
   expiresIn: number;
+}
+
+/** Response of GET /api/auth/google/authorize (step 1 of Google sign-in). */
+export interface GoogleAuthorizeResponse {
+  /** Google's authorization URL; the browser navigates to it. */
+  url: string;
+  /**
+   * Single-use CSRF state token. Persist it (sessionStorage) and present it
+   * with the code at the callback endpoint; the backend verifies it
+   * server-side and rejects anything it didn't issue or that was already
+   * used.
+   */
+  state: string;
 }
 
 /** Role names, mirroring the backend `Role` enum (exact wire values). */
@@ -30,15 +43,22 @@ export interface UserProfile {
 /**
  * Authentication state and token handling.
  *
- * OAuth provisioning notes
- * ------------------------
- * `login()` currently calls the BFF's dummy login endpoint, which issues a
- * short-lived JWT. It is a stand-in for the real OAuth authorization-code
- * flow: when the identity provider is available, replace this with a
- * redirect to the provider's authorization endpoint and exchange the
- * resulting authorization code for an access token (typically via the BFF,
- * so client secrets never reach the browser). Token refresh would hook in
- * here as well.
+ * Sign-in flows
+ * -------------
+ * - Password: login() posts credentials to the backend's /api/auth/login.
+ * - Registration: register() provisions an APPLICANT account and returns
+ *   its token immediately.
+ * - Google: startGoogleSignIn() fetches the authorization URL and a
+ *   single-use state token from the backend; the caller navigates the
+ *   browser to the URL; when Google redirects back to the app's callback
+ *   page, completeGoogleSignIn() exchanges the code. The backend owns the
+ *   whole OAuth exchange — the client secret and token endpoint never
+ *   reach the browser — and issues the app's own JWT.
+ *
+ * All three flows return the same LoginResponse and store the session
+ * identically (see the private signIn() seam), so the rest of the app has
+ * no idea which flow produced the token. Token refresh would hook in here
+ * as well.
  *
  * Whatever token ends up in `accessToken` is attached to every API request
  * by `authInterceptor` as `Authorization: Bearer <token>`.
@@ -52,6 +72,13 @@ interface StoredSession {
 
 /** sessionStorage key holding the persisted session. */
 const SESSION_STORAGE_KEY = 'propmax.session';
+
+/**
+ * sessionStorage key holding the pending Google OAuth state token. The
+ * sign-in redirect leaves the SPA and lands on the callback route in the
+ * same tab, so tab-scoped storage bridges the two page loads.
+ */
+const GOOGLE_STATE_STORAGE_KEY = 'propmax.google.state';
 
 /** A restored token is dropped if it expires within this window (ms). */
 const EXPIRY_MARGIN_MS = 30_000;
@@ -112,9 +139,9 @@ export class AuthService {
   );
 
   /**
-   * Sign in: posts credentials to the BFF, stores the returned JWT in
-   * memory AND sessionStorage (survives refresh), and records its expiry.
-   * TODO: swap for the OAuth authorization-code flow (see notes above).
+   * Password sign-in: posts credentials to the backend, stores the returned
+   * JWT in memory AND sessionStorage (survives refresh), and records its
+   * expiry. Failures surface the backend's message via apiErrorMessage().
    */
   login(username: string, password: string): Observable<LoginResponse> {
     return this.signIn(`${API_BASE_URL}/api/auth/login`, { username, password });
@@ -133,13 +160,51 @@ export class AuthService {
   }
 
   /**
-   * Shared POST + session handling for login and register: both hand back a
-   * LoginResponse, so storing the token and priming the profile is identical.
+   * Step 1 of Google sign-in: asks the backend for Google's authorization
+   * URL plus a single-use state token, and persists the state in
+   * sessionStorage. The caller navigates the browser to `url` (a full-page
+   * redirect — the OAuth round-trip cannot stay inside the SPA); the state
+   * bridges the redirect so completeGoogleSignIn() can present it on the
+   * way back. The backend re-verifies it server-side, so this copy is a
+   * convenience, not a security boundary.
    */
-  private signIn(
-    url: string,
-    body: { username: string; email?: string | null; password: string },
-  ): Observable<LoginResponse> {
+  startGoogleSignIn(): Observable<GoogleAuthorizeResponse> {
+    return this.http
+      .get<GoogleAuthorizeResponse>(`${API_BASE_URL}/api/auth/google/authorize`)
+      .pipe(
+        tap((response) => saveGoogleState(response.state)),
+      );
+  }
+
+  /**
+   * Step 2 of Google sign-in, run by the /auth/google/callback page: posts
+   * the authorization code and the saved state to the backend, which
+   * exchanges them at Google (its client secret stays server-side) and
+   * issues the app's own JWT — the same LoginResponse shape as login(), so
+   * the session is stored identically and the role primed.
+   *
+   * Fails locally (before any request) when no state is pending — a fresh
+   * tab, or an attempt started in another window; the backend also rejects
+   * expired/replayed states, and both surface as sign-in errors.
+   */
+  completeGoogleSignIn(code: string): Observable<LoginResponse> {
+    const state = takeGoogleState();
+    if (state === null) {
+      return throwError(
+        () => new Error('The Google sign-in was interrupted. Please start it again from the sign-in page.'),
+      );
+    }
+    // The state is single-use; take() already removed it, so a failed
+    // attempt cannot be replayed from this tab — it restarts at the login page.
+    return this.signIn(`${API_BASE_URL}/api/auth/google/callback`, { code, state });
+  }
+
+  /**
+   * Shared POST + session handling for every sign-in flow: they all hand
+   * back a LoginResponse, so storing the token and priming the profile is
+   * identical regardless of how the token was obtained.
+   */
+  private signIn(url: string, body: Record<string, string | null>): Observable<LoginResponse> {
     return this.http
       .post<LoginResponse>(url, body)
       .pipe(
@@ -182,7 +247,7 @@ export class AuthService {
     );
   }
 
-  /** Clears the stored token and resolved role from memory and sessionStorage (no server-side revocation in the dummy flow). */
+  /** Clears the stored token and resolved role from memory and sessionStorage (the backend keeps no revocation list; tokens simply expire). */
   logout(): void {
     this.accessToken.set(null);
     this.role.set(null);
@@ -229,6 +294,31 @@ function clearSession(): void {
     sessionStorage.removeItem(SESSION_STORAGE_KEY);
   } catch {
     // Nothing to clean up when sessionStorage is unavailable.
+  }
+}
+
+/** Writes the pending Google state token (best-effort). */
+function saveGoogleState(state: string): void {
+  try {
+    sessionStorage.setItem(GOOGLE_STATE_STORAGE_KEY, state);
+  } catch {
+    // Persistence unavailable: the callback will report the interruption.
+  }
+}
+
+/**
+ * Reads and removes the pending Google state token in one step. Removing
+ * on read makes the state single-use within the tab: a failed exchange
+ * can't be replayed, and a successful one can't leave a stale entry.
+ */
+function takeGoogleState(): string | null {
+  try {
+    const state = sessionStorage.getItem(GOOGLE_STATE_STORAGE_KEY);
+    if (!state) return null;
+    sessionStorage.removeItem(GOOGLE_STATE_STORAGE_KEY);
+    return state;
+  } catch {
+    return null;
   }
 }
 

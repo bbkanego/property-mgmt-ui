@@ -34,7 +34,7 @@
         </mat-form-field>
 
         @if (errorMessage()) {
-          <p class="login-error">{{ errorMessage() }}</p>
+          <p class="login-error" data-test="login-error">{{ errorMessage() }}</p>
         }
 
         <button
@@ -46,6 +46,21 @@
           Sign in
         </button>
       </form>
+
+      <div class="login-divider">
+        <span>or</span>
+      </div>
+
+      <button
+        matButton="outlined"
+        type="button"
+        class="login-google"
+        data-test="login-google"
+        [disabled]="submitting()"
+        (click)="startGoogle()"
+      >
+        Continue with Google
+      </button>
     </mat-card-content>
   </mat-card>
 </div>

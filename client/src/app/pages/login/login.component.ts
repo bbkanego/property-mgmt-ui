@@ -12,17 +12,18 @@ import { apiErrorMessage } from '../../utils/api';
 /**
  * Sign-in page.
  *
- * Posts credentials to the BFF's `/api/auth/login` endpoint (proxied to the
- * backend) and stores the returned JWT. The token is then attached to every
+ * Password sign-in posts credentials to the backend's `/api/auth/login`
+ * endpoint and stores the returned JWT; the token is then attached to every
  * subsequent API call by the auth interceptor as
  * `Authorization: Bearer <token>`. New users without an account can jump to
  * `/register`, which provisions an APPLICANT account.
  *
- * OAuth provisioning notes
- * ------------------------
- * The AuthService.login() call is the single seam where this could later be
- * swapped for an OAuth redirect + authorization-code exchange (via the BFF)
- * without touching this page.
+ * "Continue with Google" starts the OAuth authorization-code flow:
+ * AuthService.startGoogleSignIn() fetches the authorization URL from the
+ * backend (which also issues the single-use state token) and the browser
+ * navigates there. Google redirects back to `/auth/google/callback`, where
+ * the code is exchanged for an app session — the client secret never
+ * reaches this page.
  */
 @Component({
   selector: 'app-login',
@@ -49,7 +50,7 @@ export class LoginComponent {
   readonly submitting = signal(false);
   readonly errorMessage = signal<string | null>(null);
 
-  /** Any non-empty credentials are accepted by the dummy endpoint for now. */
+  /** Posts the credentials and, on success, routes by role. */
   onSubmit(): void {
     const username = this.username().trim();
     const password = this.password();
@@ -74,6 +75,29 @@ export class LoginComponent {
         this.submitting.set(false);
         // Surface the backend's message (e.g. "Invalid username or password")
         // rather than a generic failure string.
+        this.errorMessage.set(apiErrorMessage(err));
+      },
+    });
+  }
+
+  /**
+   * Starts the Google sign-in: fetches the authorization URL (and state,
+   * persisted by the service) and hands the browser to Google with a
+   * full-page navigation — the OAuth round-trip leaves the SPA and returns
+   * via the /auth/google/callback route.
+   */
+  startGoogle(): void {
+    this.errorMessage.set(null);
+    this.submitting.set(true);
+
+    this.auth.startGoogleSignIn().subscribe({
+      next: (response) => {
+        this.submitting.set(false);
+        window.location.href = response.url;
+      },
+      error: (err) => {
+        // e.g. the backend's "not configured" 400, shown as-is.
+        this.submitting.set(false);
         this.errorMessage.set(apiErrorMessage(err));
       },
     });

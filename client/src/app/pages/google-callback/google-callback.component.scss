@@ -1,0 +1,59 @@
+.google-callback-page {
+  display: flex;
+  justify-content: center;
+  padding: 3rem 1.5rem;
+}
+
+.google-callback-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 1.5rem;
+  text-align: center;
+}
+
+.callback-header {
+  margin-bottom: 1rem;
+
+  .callback-icon {
+    color: var(--mat-sys-primary);
+  }
+
+  .callback-icon-error {
+    color: var(--mat-sys-error);
+  }
+
+  // Slow spin for the in-flight indicator (Material's own motion tokens
+  // don't animate standalone icons).
+  .callback-icon-spinning {
+    animation: callback-spin 1.2s linear infinite;
+  }
+
+  h2 {
+    margin: 0.5rem 0 0.25rem;
+  }
+}
+
+@keyframes callback-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.callback-error {
+  margin: 0 0 1rem;
+  color: var(--mat-sys-error);
+  font-size: 0.875rem;
+}
+
+.callback-hint {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.callback-back {
+  margin-top: 0.5rem;
+}

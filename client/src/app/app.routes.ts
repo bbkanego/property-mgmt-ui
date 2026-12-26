@@ -36,6 +36,15 @@ export const routes: Routes = [
       (await import('./pages/register/register.component')).RegisterComponent,
   },
   {
+    // Public: Google redirects back here after authorization with
+    // ?code=...&state=...; the page exchanges them for an app session via
+    // the backend (which owns the OAuth exchange). No guard: the session
+    // doesn't exist yet — this route creates it.
+    path: 'auth/google/callback',
+    loadComponent: async () =>
+      (await import('./pages/google-callback/google-callback.component')).GoogleCallbackComponent,
+  },
+  {
     path: 'dashboard',
     canActivate: [authGuard],
     loadComponent: async () =>
