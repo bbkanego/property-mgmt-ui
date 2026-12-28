@@ -27,6 +27,7 @@ import type {
   ExpenseResponse,
   PropertyResponse,
   VendorResponse,
+  WorkOrderPriority,
   WorkOrderResponse,
   WorkOrderStatus,
 } from '../../models/api-types';
@@ -130,6 +131,13 @@ export class MaintenanceComponent {
   /** Server filters for the work-order list. */
   readonly woPropertyFilter = signal<number | null>(null);
   readonly woStatusFilter = signal<WorkOrderStatus | null>(null);
+
+  // ---- KPIs (reflect the work orders currently in view) ----
+  readonly openCount = computed(() => this.workOrders().filter((order) => order.status === 'OPEN').length);
+  readonly inProgressCount = computed(
+    () => this.workOrders().filter((order) => order.status === 'IN_PROGRESS').length,
+  );
+  readonly expenseTotal = computed(() => this.expenses().reduce((sum, expense) => sum + expense.amount, 0));
 
   constructor() {
     this.reload();
@@ -244,9 +252,31 @@ export class MaintenanceComponent {
     return new Date(iso).toLocaleString();
   }
 
-  contractLabel(order: WorkOrderResponse): string {
-    const base = `${order.propertyName}`;
-    return order.unitNumber ? `${base} · unit ${order.unitNumber}` : `${base} · whole property`;
+  /** "Jan 15, 2026" style label for yyyy-mm-dd wire dates. */
+  formatDate(iso: string): string {
+    const date = new Date(`${iso}T00:00:00`);
+    return isNaN(date.getTime())
+      ? iso
+      : date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+
+  /** Full pill class list for a work-order status (bound via [class]). */
+  woStatusPillClass(status: WorkOrderStatus): string {
+    switch (status) {
+      case 'OPEN':
+        return 'status-pill warn'; // reported, waiting to be picked up
+      case 'IN_PROGRESS':
+        return 'status-pill info'; // actively being worked on
+      case 'COMPLETED':
+        return 'status-pill ok';
+      case 'CANCELLED':
+        return 'status-pill'; // terminal, neutral
+    }
+  }
+
+  /** HIGH priority reads as urgent; anything else stays neutral. */
+  priorityPillClass(priority: WorkOrderPriority): string {
+    return priority === 'HIGH' ? 'status-pill danger' : 'status-pill';
   }
 
   propertyLabel(property: PropertyResponse): string {

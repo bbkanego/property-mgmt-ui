@@ -1,7 +1,7 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, computed } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatButton } from '@angular/material/button';
-import { MatCard, MatCardTitle, MatCardContent } from '@angular/material/card';
+import { MatCard } from '@angular/material/card';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatSelect, MatOption } from '@angular/material/select';
 import { MatIcon } from '@angular/material/icon';
@@ -46,8 +46,6 @@ import { DisbursementDialog, DIALOG_WIDTH } from '../../components/dialogs/dialo
   imports: [
     MatButton,
     MatCard,
-    MatCardTitle,
-    MatCardContent,
     MatFormField,
     MatLabel,
     MatSelect,
@@ -99,6 +97,20 @@ export class PayoutsComponent {
   readonly filterOwnerId = signal<number | null>(null);
   readonly filterPropertyId = signal<number | null>(null);
 
+  // ---- KPIs (reflect the payouts currently in view) ----
+  readonly paidTotal = computed(() => this.disbursements().reduce((sum, row) => sum + row.amount, 0));
+
+  /** Most recent paidOn (yyyy-mm-dd strings sort lexicographically). */
+  readonly latestPaidOn = computed<string | null>(() => {
+    let latest: string | null = null;
+    for (const row of this.disbursements()) {
+      if (latest === null || row.paidOn > latest) {
+        latest = row.paidOn;
+      }
+    }
+    return latest;
+  });
+
   constructor() {
     this.reload();
     this.ownerApi.list().subscribe({
@@ -145,14 +157,28 @@ export class PayoutsComponent {
     });
   }
 
-  /** Period display: "May 1 – Aug 31" or "one-off (no period)". */
+  /** "Jan 15, 2026" style label for yyyy-mm-dd wire dates. */
+  formatDate(iso: string): string {
+    const date = new Date(`${iso}T00:00:00`);
+    return isNaN(date.getTime())
+      ? iso
+      : date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+
+  /** Period display: "May 1 → Aug 31, 2026" or "one-off (no period)". */
   periodLabel(disbursement: DisbursementResponse): string {
     if (disbursement.periodStart && disbursement.periodEnd) {
-      return `${disbursement.periodStart} → ${disbursement.periodEnd}`;
+      return `${this.formatDate(disbursement.periodStart)} → ${this.formatDate(disbursement.periodEnd)}`;
     }
-    if (disbursement.periodStart) return `from ${disbursement.periodStart}`;
-    if (disbursement.periodEnd) return `until ${disbursement.periodEnd}`;
+    if (disbursement.periodStart) return `from ${this.formatDate(disbursement.periodStart)}`;
+    if (disbursement.periodEnd) return `until ${this.formatDate(disbursement.periodEnd)}`;
     return '—';
+  }
+
+  /** Latest payment as a friendly label, or a dash when nothing is paid. */
+  latestPaidLabel(): string {
+    const latest = this.latestPaidOn();
+    return latest === null ? '—' : this.formatDate(latest);
   }
 
   ownerLabel(owner: OwnerResponse): string {

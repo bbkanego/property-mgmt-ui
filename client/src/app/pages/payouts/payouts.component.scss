@@ -8,47 +8,41 @@
   width: 100%;
 }
 
-.message {
-  padding: 0.75rem 1rem;
-  border-radius: 8px;
-  font-size: 0.9rem;
+// .message banners, .page-header, .section-head, .kpi-grid/.kpi and
+// .empty-state all live in the global stylesheet.
+
+// Compact filter selects riding in the section-head toolbar row.
+.filter-field {
+  width: 220px;
+  margin: 0;
 }
 
-.message.error {
-  color: var(--mat-sys-error);
-}
-
-.message.success {
-  color: var(--mat-sys-primary);
-}
-
-// Action row above the list (dialog openers).
-.page-actions {
+// Quiet scope note under the toolbar explaining filter precedence.
+.scope-note {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
   align-items: center;
+  gap: 0.4rem;
+  margin: 0 0 0.75rem;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ws-text-muted);
 }
 
-.fields {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  align-items: center;
-}
-
-.filter-row {
-  margin-bottom: 0.5rem;
+.scope-note mat-icon {
+  font-size: 15px;
+  width: 15px;
+  height: 15px;
+  color: inherit;
 }
 
 .disbursements-table {
   width: 100%;
 }
 
-.note {
-  margin: 0 0 0.75rem;
-  font-size: 0.85rem;
-  opacity: 0.8;
+// Owner/property names read as the row's primary text.
+.contract-main {
+  display: block;
+  font-weight: 500;
 }
 
 .muted {

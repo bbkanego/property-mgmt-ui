@@ -8,27 +8,13 @@
   width: 100%;
 }
 
-.message {
-  padding: 0.75rem 1rem;
-  border-radius: 8px;
-  font-size: 0.9rem;
-}
+// .message banners, .page-header, .section-head, .status-pill,
+// .kpi-grid/.kpi and .empty-state all live in the global stylesheet.
 
-.message.error {
-  color: var(--mat-sys-error);
-}
-
-.message.success {
-  color: var(--mat-sys-primary);
-}
-
-// Action row above each list (create button + filters + reload).
-.page-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  align-items: center;
-  margin-bottom: 0.5rem;
+// Compact filter selects riding in the tab toolbar rows.
+.filter-field {
+  width: 220px;
+  margin: 0;
 }
 
 .work-orders-table,
@@ -37,35 +23,27 @@
   width: 100%;
 }
 
-.note {
-  margin: 0 0 0.75rem;
-  font-size: 0.85rem;
-  opacity: 0.8;
+// Contract cell: property name on its own line, unit muted beneath.
+.contract-main {
+  display: block;
+  font-weight: 500;
 }
 
-.badge {
-  display: inline-block;
-  padding: 0.2rem 0.6rem;
-  border-radius: 999px;
-  background: rgb(0 0 0 / 8%);
-  font-size: 0.8rem;
-  font-weight: 600;
-  margin-right: 0.25rem;
+.contract-sub {
+  display: block;
+  font-size: 12px;
+  color: var(--ws-text-muted);
 }
 
-.badge.high-badge {
-  background: var(--mat-sys-error-container);
-  color: var(--mat-sys-on-error-container);
+// Muted sub-lines under a cell's main text (descriptions, reporters).
+.contact {
+  display: block;
+  font-size: 12px;
+  color: var(--ws-text-muted);
 }
 
 .muted {
   opacity: 0.5;
-}
-
-.contact {
-  display: block;
-  font-size: 0.8rem;
-  opacity: 0.7;
 }
 
 .actions-cell button {

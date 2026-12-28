@@ -6,18 +6,42 @@
     <div class="message success">{{ successMessage() }}</div>
   }
 
-  @if (auth.canWrite()) {
-    <div class="page-actions">
-      <button matButton="filled" type="button" (click)="openCreate()">
-        <mat-icon>person_add</mat-icon>
-        New owner
-      </button>
+  <header class="page-header">
+    <span class="icon-chip"><mat-icon>person</mat-icon></span>
+    <div class="page-header-text">
+      <h1>Owners</h1>
+      <span class="subtitle">
+        {{ owners().length }} {{ owners().length === 1 ? 'owner' : 'owners' }} on file — properties
+        reference them
+      </span>
     </div>
-  }
+    @if (auth.canWrite()) {
+      <div class="page-header-actions">
+        <button matButton="filled" type="button" (click)="openCreate()">
+          <mat-icon>person_add</mat-icon>
+          New owner
+        </button>
+      </div>
+    }
+  </header>
 
   <mat-card class="list-card">
-    <mat-card-title>Owners</mat-card-title>
-    <mat-card-content>
+    <div class="section-head">
+      <h2>Owners</h2>
+      <span class="count-badge">{{ owners().length }}</span>
+      <span class="spacer"></span>
+      <button matButton="outlined" type="button" (click)="reload()">
+        <mat-icon>refresh</mat-icon>
+        Reload
+      </button>
+    </div>
+
+    @if (owners().length === 0) {
+      <div class="empty-state">
+        <mat-icon>person_off</mat-icon>
+        <p>No owners yet — add one before assigning it to a property.</p>
+      </div>
+    } @else {
       <table mat-table [dataSource]="owners()" class="owners-table">
         <ng-container matColumnDef="id">
           <th mat-header-cell *matHeaderCellDef>#</th>
@@ -26,23 +50,29 @@
 
         <ng-container matColumnDef="name">
           <th mat-header-cell *matHeaderCellDef>Name</th>
-          <td mat-cell *matCellDef="let owner">{{ owner.name }}</td>
+          <td mat-cell *matCellDef="let owner">
+            <span class="name-main">{{ owner.name }}</span>
+          </td>
         </ng-container>
 
         <ng-container matColumnDef="email">
           <th mat-header-cell *matHeaderCellDef>Email</th>
-          <td mat-cell *matCellDef="let owner">{{ owner.email }}</td>
+          <td mat-cell *matCellDef="let owner">
+            <span [class.muted]="!owner.email">{{ owner.email || '—' }}</span>
+          </td>
         </ng-container>
 
         <ng-container matColumnDef="phone">
           <th mat-header-cell *matHeaderCellDef>Phone</th>
-          <td mat-cell *matCellDef="let owner">{{ owner.phone }}</td>
+          <td mat-cell *matCellDef="let owner">
+            <span [class.muted]="!owner.phone">{{ owner.phone || '—' }}</span>
+          </td>
         </ng-container>
 
         <ng-container matColumnDef="actions">
-          <th mat-header-cell *matHeaderCellDef></th>
-          <td mat-cell *matCellDef="let owner">
-            <button matButton="outlined" (click)="openEdit(owner)">
+          <th mat-header-cell *matHeaderCellDef>Actions</th>
+          <td mat-cell *matCellDef="let owner" class="actions-cell">
+            <button matButton="outlined" type="button" (click)="openEdit(owner)">
               <mat-icon>edit</mat-icon>
               Edit
             </button>
@@ -52,6 +82,6 @@
         <tr mat-header-row *matHeaderRowDef="tableColumns()"></tr>
         <tr mat-row *matRowDef="let row; columns: tableColumns()"></tr>
       </table>
-    </mat-card-content>
+    }
   </mat-card>
 </main>

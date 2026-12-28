@@ -6,18 +6,65 @@
     <div class="message success">{{ successMessage() }}</div>
   }
 
+  <header class="page-header">
+    <span class="icon-chip"><mat-icon>construction</mat-icon></span>
+    <div class="page-header-text">
+      <h1>Maintenance</h1>
+      <span class="subtitle">Work orders, expenses and vendors</span>
+    </div>
+    @if (auth.canWrite()) {
+      <div class="page-header-actions">
+        <button matButton="filled" type="button" (click)="openWorkOrder()">
+          <mat-icon>add</mat-icon>
+          Report a work order
+        </button>
+      </div>
+    }
+  </header>
+
+  <section class="kpi-grid" aria-label="Maintenance overview">
+    <div class="kpi">
+      <span class="kpi-label">Open</span>
+      <span class="kpi-value">{{ openCount() }}</span>
+      <span class="kpi-foot">
+        <mat-icon>pending</mat-icon>
+        {{ openCount() === 0 ? 'Queue is clear' : 'Waiting to be picked up' }}
+      </span>
+    </div>
+    <div class="kpi">
+      <span class="kpi-label">In progress</span>
+      <span class="kpi-value">{{ inProgressCount() }}</span>
+      <span class="kpi-foot">
+        <mat-icon>run</mat-icon>
+        {{ inProgressCount() === 0 ? 'Nothing underway' : 'Being worked on' }}
+      </span>
+    </div>
+    <div class="kpi">
+      <span class="kpi-label">Expenses</span>
+      <span class="kpi-value">{{ formatAmount(expenseTotal()) }}</span>
+      <span class="kpi-foot">
+        <mat-icon>receipt</mat-icon>
+        {{ expenses().length }} {{ expenses().length === 1 ? 'expense' : 'expenses' }} logged
+      </span>
+    </div>
+    <div class="kpi">
+      <span class="kpi-label">Vendors</span>
+      <span class="kpi-value">{{ vendors().length }}</span>
+      <span class="kpi-foot">
+        <mat-icon>handshake</mat-icon>
+        {{ vendors().length === 0 ? 'Add one to dispatch work' : 'On file' }}
+      </span>
+    </div>
+  </section>
+
   <mat-card class="list-card">
     <mat-tab-group dynamicHeight aria-label="Maintenance sections">
       <mat-tab label="Work orders">
-        <div class="page-actions">
-          @if (auth.canWrite()) {
-            <button matButton="filled" type="button" (click)="openWorkOrder()">
-              <mat-icon>construction</mat-icon>
-              Report a work order
-            </button>
-          }
-          <mat-form-field>
-            <mat-label>Property filter</mat-label>
+        <div class="section-head">
+          <span class="count-badge">{{ workOrders().length }}</span>
+          <span class="spacer"></span>
+          <mat-form-field class="filter-field">
+            <mat-label>Property</mat-label>
             <mat-select
               [value]="woPropertyFilter()"
               (selectionChange)="woPropertyFilter.set($event.value); reload()"
@@ -28,8 +75,8 @@
               }
             </mat-select>
           </mat-form-field>
-          <mat-form-field>
-            <mat-label>Status filter</mat-label>
+          <mat-form-field class="filter-field">
+            <mat-label>Status</mat-label>
             <mat-select
               [value]="woStatusFilter()"
               (selectionChange)="woStatusFilter.set($event.value); reload()"
@@ -47,7 +94,10 @@
         </div>
 
         @if (workOrders().length === 0) {
-          <p class="note">No work orders match.</p>
+          <div class="empty-state">
+            <mat-icon>construction</mat-icon>
+            <p>No work orders in this view.</p>
+          </div>
         } @else {
           <table mat-table [dataSource]="workOrders()" class="work-orders-table">
             <ng-container matColumnDef="id">
@@ -56,7 +106,12 @@
             </ng-container>
             <ng-container matColumnDef="contract">
               <th mat-header-cell *matHeaderCellDef>Contract</th>
-              <td mat-cell *matCellDef="let order">{{ contractLabel(order) }}</td>
+              <td mat-cell *matCellDef="let order">
+                <span class="contract-main">{{ order.propertyName }}</span>
+                <span class="contract-sub">
+                  {{ order.unitNumber ? 'Unit ' + order.unitNumber : 'Whole property' }}
+                </span>
+              </td>
             </ng-container>
             <ng-container matColumnDef="title">
               <th mat-header-cell *matHeaderCellDef>Title</th>
@@ -73,17 +128,13 @@
             <ng-container matColumnDef="status">
               <th mat-header-cell *matHeaderCellDef>Status</th>
               <td mat-cell *matCellDef="let order">
-                <span class="badge">{{ labelize(order.status) }}</span>
+                <span [class]="woStatusPillClass(order.status)">{{ labelize(order.status) }}</span>
               </td>
             </ng-container>
             <ng-container matColumnDef="priority">
               <th mat-header-cell *matHeaderCellDef>Priority</th>
               <td mat-cell *matCellDef="let order">
-                @if (order.priority === 'HIGH') {
-                  <span class="badge high-badge">{{ labelize(order.priority) }}</span>
-                } @else {
-                  <span class="badge">{{ labelize(order.priority) }}</span>
-                }
+                <span [class]="priorityPillClass(order.priority)">{{ labelize(order.priority) }}</span>
               </td>
             </ng-container>
             <ng-container matColumnDef="vendor">
@@ -110,7 +161,7 @@
               <th mat-header-cell *matHeaderCellDef>Actions</th>
               <td mat-cell *matCellDef="let order" class="actions-cell">
                 @if (nextStates(order.status).length === 0) {
-                  <span class="muted">terminal — no further moves</span>
+                  <span class="muted">—</span>
                 } @else {
                   @for (target of nextStates(order.status); track target) {
                     <button matButton="outlined" type="button" (click)="transition(order, target)">
@@ -128,17 +179,22 @@
       </mat-tab>
 
       <mat-tab label="Expenses">
-        @if (auth.canWrite()) {
-          <div class="page-actions">
-            <button matButton="filled" type="button" (click)="openExpense()">
+        <div class="section-head">
+          <span class="count-badge">{{ expenses().length }}</span>
+          <span class="spacer"></span>
+          @if (auth.canWrite()) {
+            <button matButton="outlined" type="button" (click)="openExpense()">
               <mat-icon>receipt</mat-icon>
               Record an expense
             </button>
-          </div>
-        }
+          }
+        </div>
 
         @if (expenses().length === 0) {
-          <p class="note">No expenses yet.</p>
+          <div class="empty-state">
+            <mat-icon>receipt</mat-icon>
+            <p>No expenses recorded yet.</p>
+          </div>
         } @else {
           <table mat-table [dataSource]="expenses()" class="expenses-table">
             <ng-container matColumnDef="id">
@@ -169,7 +225,7 @@
             </ng-container>
             <ng-container matColumnDef="expenseDate">
               <th mat-header-cell *matHeaderCellDef>Date</th>
-              <td mat-cell *matCellDef="let expense">{{ expense.expenseDate }}</td>
+              <td mat-cell *matCellDef="let expense">{{ formatDate(expense.expenseDate) }}</td>
             </ng-container>
             <ng-container matColumnDef="invoice">
               <th mat-header-cell *matHeaderCellDef>Invoice</th>
@@ -188,17 +244,22 @@
       </mat-tab>
 
       <mat-tab label="Vendors">
-        @if (auth.canWrite()) {
-          <div class="page-actions">
+        <div class="section-head">
+          <span class="count-badge">{{ vendors().length }}</span>
+          <span class="spacer"></span>
+          @if (auth.canWrite()) {
             <button matButton="outlined" type="button" (click)="openVendor()">
               <mat-icon>person_add</mat-icon>
               New vendor
             </button>
-          </div>
-        }
+          }
+        </div>
 
         @if (vendors().length === 0) {
-          <p class="note">No vendors yet.</p>
+          <div class="empty-state">
+            <mat-icon>handshake</mat-icon>
+            <p>No vendors yet — add one before dispatching work.</p>
+          </div>
         } @else {
           <table mat-table [dataSource]="vendors()" class="vendors-table">
             <ng-container matColumnDef="name">

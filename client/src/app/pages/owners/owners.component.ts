@@ -1,7 +1,7 @@
 import { Component, inject, signal, computed } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatButton } from '@angular/material/button';
-import { MatCard, MatCardTitle, MatCardContent } from '@angular/material/card';
+import { MatCard } from '@angular/material/card';
 import { MatIcon } from '@angular/material/icon';
 import {
   MatTable,
@@ -29,7 +29,7 @@ import { OwnerDialog, DIALOG_WIDTH } from '../../components/dialogs/dialogs.comp
  */
 @Component({
   selector: 'app-owners',
-  imports: [MatButton, MatCard, MatCardTitle, MatCardContent, MatIcon,
+  imports: [MatButton, MatCard, MatIcon,
     MatTable,
     MatColumnDef,
     MatHeaderCell,
