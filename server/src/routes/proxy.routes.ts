@@ -42,7 +42,9 @@ proxyRouter.use((req, res) => {
   // (timeout, reset, DNS, ...) keeps the raw cause for debugging.
   proxyReq.on('error', (err: Error) => {
     if (!res.headersSent) {
-      const backendDown = err.code === 'ECONNREFUSED';
+      // Node socket errors carry a `code` (e.g. ECONNREFUSED) that the
+      // base Error type doesn't declare.
+      const backendDown = (err as NodeJS.ErrnoException).code === 'ECONNREFUSED';
       res.status(502).json({
         error: 'upstream_unavailable',
         message: backendDown
