@@ -1,7 +1,7 @@
 import { Component, inject, signal, computed } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatButton } from '@angular/material/button';
-import { MatCard, MatCardTitle, MatCardContent } from '@angular/material/card';
+import { MatCard } from '@angular/material/card';
 import { MatIcon } from '@angular/material/icon';
 import {
   MatTable,
@@ -50,8 +50,6 @@ import {
   imports: [
     MatButton,
     MatCard,
-    MatCardTitle,
-    MatCardContent,
     MatIcon,
     MatTable,
     MatColumnDef,
@@ -105,6 +103,15 @@ export class LeasesComponent {
     return [...seen.values()];
   });
 
+  // ---- KPIs (reflect the leases currently in view) ----
+  readonly activeCount = computed(() => this.leases().filter((lease) => lease.active).length);
+  readonly monthlyRent = computed(() =>
+    this.leases().filter((lease) => lease.active).reduce((sum, lease) => sum + lease.rentAmount, 0),
+  );
+  readonly depositTotal = computed(() =>
+    this.leases().filter((lease) => lease.active).reduce((sum, lease) => sum + lease.securityDeposit, 0),
+  );
+
   constructor() {
     this.reload();
     this.propertiesApi.list().subscribe({
@@ -153,7 +160,8 @@ export class LeasesComponent {
         this.lastRenewal.set(successor);
         this.successMessage.set(
           `Lease #${lease.id} closed; successor lease #${successor.id} opens ` +
-            `${successor.startDate}${successor.endDate ? ` → ${successor.endDate}` : ' (open-ended)'}.`,
+            `${this.formatDate(successor.startDate)}` +
+            `${successor.endDate ? ` → ${this.formatDate(successor.endDate)}` : ' (open-ended)'}.`,
         );
         this.errorMessage.set(null);
         this.reload();
@@ -167,7 +175,9 @@ export class LeasesComponent {
     ref.afterClosed().subscribe((closed: LeaseResponse | undefined) => {
       if (closed) {
         this.successMessage.set(
-          `Lease #${closed.id} terminated at ${closed.endDate} — unit ${closed.unitNumber} is vacant.`,
+          `Lease #${closed.id} terminated` +
+            `${closed.endDate ? ` on ${this.formatDate(closed.endDate)}` : ''} — ` +
+            `unit ${closed.unitNumber} is vacant.`,
         );
         this.errorMessage.set(null);
         this.reload();
@@ -184,8 +194,23 @@ export class LeasesComponent {
     return formatAmount(amount);
   }
 
+  /** "Jan 5, 2026 → Mar 31, 2027" style label; open-ended leases show their start. */
   termLabel(lease: LeaseResponse): string {
-    return lease.endDate === null ? 'open-ended' : `${lease.startDate} → ${lease.endDate}`;
+    const start = this.formatDate(lease.startDate);
+    return lease.endDate === null ? `from ${start}` : `${start} → ${this.formatDate(lease.endDate)}`;
+  }
+
+  /** Full pill class list for a lease's status (bound via [class]). */
+  leasePillClass(lease: LeaseResponse): string {
+    return lease.active ? 'status-pill ok' : 'status-pill';
+  }
+
+  /** "Jan 15, 2026" style label for yyyy-mm-dd wire dates. */
+  formatDate(iso: string): string {
+    const date = new Date(`${iso}T00:00:00`);
+    return isNaN(date.getTime())
+      ? iso
+      : date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   }
 
   tenantNames(lease: LeaseResponse): string {

@@ -8,106 +8,178 @@
 
   @if (lastRenewal(); as successor) {
     <mat-card class="renewal-card">
-      <mat-card-title>Renewal result</mat-card-title>
-      <mat-card-content>
-        <p class="note">
-          The old contract was closed and this successor lease (201) takes over — rent and tenants
-          rolled over, and the security deposit carries over with no new charge.
-        </p>
-        <p>
-          Lease #{{ successor.id }} · {{ successor.propertyName }} unit {{ successor.unitNumber }}
-          · {{ termLabel(successor) }} · rent {{ formatAmount(successor.rentAmount) }} ·
-          deposit {{ formatAmount(successor.securityDeposit) }} ·
-          tenants: {{ tenantNames(successor) }}
-        </p>
-      </mat-card-content>
+      <div class="section-head">
+        <h2>Renewal result — lease #{{ successor.id }}</h2>
+        <span class="spacer"></span>
+        <span class="status-pill ok">Active</span>
+      </div>
+      <p class="renewal-note">
+        The old contract was closed and this successor lease takes over — rent and tenants
+        rolled over, and the security deposit carries over with no new charge.
+      </p>
+      <table class="renewal-table">
+        <tr>
+          <th>Contract</th>
+          <td>{{ successor.propertyName }} · unit {{ successor.unitNumber }}</td>
+        </tr>
+        <tr>
+          <th>Term</th>
+          <td>{{ termLabel(successor) }}</td>
+        </tr>
+        <tr>
+          <th>Rent</th>
+          <td>{{ formatAmount(successor.rentAmount) }} / month</td>
+        </tr>
+        <tr>
+          <th>Security deposit</th>
+          <td>{{ formatAmount(successor.securityDeposit) }}</td>
+        </tr>
+        <tr>
+          <th>Tenants</th>
+          <td>{{ tenantNames(successor) }}</td>
+        </tr>
+      </table>
     </mat-card>
   }
 
-  <mat-card class="list-card">
-    <mat-card-title>Leases</mat-card-title>
-    <mat-card-content>
-      <div class="page-actions">
-        @if (knownTenants().length === 0) {
-          <p class="note no-tenants">
-            No tenants exist yet. Tenants are only created when an application is
-            <strong>approved</strong> — approve one on the Applications page first, then come back
-            to sign leases directly.
-          </p>
-        }
-        @if (auth.canWrite()) {
-          <button matButton="filled" type="button" (click)="openCreate()" [disabled]="knownTenants().length === 0">
-            <mat-icon>edit_note</mat-icon>
-            Sign lease
-          </button>
-        }
+  <header class="page-header">
+    <span class="icon-chip"><mat-icon>book</mat-icon></span>
+    <div class="page-header-text">
+      <h1>Leases</h1>
+      <span class="subtitle">Contracts, terms and tenant assignments</span>
+    </div>
+    @if (auth.canWrite()) {
+      <div class="page-header-actions">
+        <button matButton="filled" type="button" (click)="openCreate()" [disabled]="knownTenants().length === 0">
+          <mat-icon>edit_note</mat-icon>
+          Sign lease
+        </button>
       </div>
+    }
+  </header>
 
-      @if (leases().length === 0) {
-        <p class="note">No leases yet.</p>
-      } @else {
-        <table mat-table [dataSource]="leases()" class="leases-table">
-          <ng-container matColumnDef="id">
-            <th mat-header-cell *matHeaderCellDef>#</th>
-            <td mat-cell *matCellDef="let lease">{{ lease.id }}</td>
-          </ng-container>
+  <section class="kpi-grid" aria-label="Leasing overview">
+    <div class="kpi">
+      <span class="kpi-label">Active leases</span>
+      <span class="kpi-value">{{ activeCount() }}</span>
+      <span class="kpi-foot">
+        <mat-icon>check_circle</mat-icon>
+        {{ activeCount() === 1 ? 'contract' : 'contracts' }} in force
+      </span>
+    </div>
+    <div class="kpi">
+      <span class="kpi-label">Monthly rent</span>
+      <span class="kpi-value">{{ formatAmount(monthlyRent()) }}</span>
+      <span class="kpi-foot">
+        <mat-icon>payments</mat-icon>
+        from active leases
+      </span>
+    </div>
+    <div class="kpi">
+      <span class="kpi-label">Deposits held</span>
+      <span class="kpi-value">{{ formatAmount(depositTotal()) }}</span>
+      <span class="kpi-foot">
+        <mat-icon>shield</mat-icon>
+        across active leases
+      </span>
+    </div>
+    <div class="kpi">
+      <span class="kpi-label">Tenants</span>
+      <span class="kpi-value">{{ knownTenants().length }}</span>
+      <span class="kpi-foot">
+        <mat-icon>group</mat-icon>
+        {{ knownTenants().length === 0 ? 'Approve an application to add one' : 'Created via approvals' }}
+      </span>
+    </div>
+  </section>
 
-          <ng-container matColumnDef="contract">
-            <th mat-header-cell *matHeaderCellDef>Contract</th>
-            <td mat-cell *matCellDef="let lease">{{ lease.propertyName }} · unit {{ lease.unitNumber }}</td>
-          </ng-container>
+  <mat-card class="list-card">
+    <div class="section-head">
+      <h2>Contracts</h2>
+      <span class="count-badge">{{ leases().length }}</span>
+      <span class="spacer"></span>
+      <button matButton="outlined" type="button" (click)="reload()">
+        <mat-icon>refresh</mat-icon>
+        Reload
+      </button>
+    </div>
 
-          <ng-container matColumnDef="term">
-            <th mat-header-cell *matHeaderCellDef>Term</th>
-            <td mat-cell *matCellDef="let lease">{{ termLabel(lease) }}</td>
-          </ng-container>
+    @if (knownTenants().length === 0) {
+      <p class="scope-note">
+        <mat-icon>info</mat-icon>
+        Tenants only exist after an application is <strong>approved</strong> — approve one on
+        the Applications page, then come back to sign leases directly.
+      </p>
+    }
 
-          <ng-container matColumnDef="rent">
-            <th mat-header-cell *matHeaderCellDef>Rent</th>
-            <td mat-cell *matCellDef="let lease">{{ formatAmount(lease.rentAmount) }}</td>
-          </ng-container>
+    @if (leases().length === 0) {
+      <div class="empty-state">
+        <mat-icon>book</mat-icon>
+        <p>No leases signed yet.</p>
+      </div>
+    } @else {
+      <table mat-table [dataSource]="leases()" class="leases-table">
+        <ng-container matColumnDef="id">
+          <th mat-header-cell *matHeaderCellDef>#</th>
+          <td mat-cell *matCellDef="let lease">{{ lease.id }}</td>
+        </ng-container>
 
-          <ng-container matColumnDef="deposit">
-            <th mat-header-cell *matHeaderCellDef>Deposit</th>
-            <td mat-cell *matCellDef="let lease">{{ formatAmount(lease.securityDeposit) }}</td>
-          </ng-container>
+        <ng-container matColumnDef="contract">
+          <th mat-header-cell *matHeaderCellDef>Contract</th>
+          <td mat-cell *matCellDef="let lease">
+            <span class="contract-main">{{ lease.propertyName }}</span>
+            <span class="contract-sub">Unit {{ lease.unitNumber }}</span>
+          </td>
+        </ng-container>
 
-          <ng-container matColumnDef="tenants">
-            <th mat-header-cell *matHeaderCellDef>Tenants</th>
-            <td mat-cell *matCellDef="let lease">{{ tenantNames(lease) }}</td>
-          </ng-container>
+        <ng-container matColumnDef="term">
+          <th mat-header-cell *matHeaderCellDef>Term</th>
+          <td mat-cell *matCellDef="let lease">{{ termLabel(lease) }}</td>
+        </ng-container>
 
-          <ng-container matColumnDef="status">
-            <th mat-header-cell *matHeaderCellDef>Status</th>
-            <td mat-cell *matCellDef="let lease">
-              <span class="badge" [class.inactive]="!isActive(lease)">
-                {{ isActive(lease) ? 'Active' : 'Closed' }}
-              </span>
-            </td>
-          </ng-container>
+        <ng-container matColumnDef="rent">
+          <th mat-header-cell *matHeaderCellDef>Rent</th>
+          <td mat-cell *matCellDef="let lease">{{ formatAmount(lease.rentAmount) }}</td>
+        </ng-container>
 
-          <ng-container matColumnDef="actions">
-            <th mat-header-cell *matHeaderCellDef>Actions</th>
-            <td mat-cell *matCellDef="let lease" class="actions-cell">
-              @if (isActive(lease)) {
-                <button matButton="outlined" type="button" (click)="openRenew(lease)">
-                  <mat-icon>autorenew</mat-icon>
-                  Renew
-                </button>
-                <button matButton="outlined" type="button" (click)="openTerminate(lease)">
-                  <mat-icon>remove_circle</mat-icon>
-                  Terminate
-                </button>
-              } @else {
-                <span class="muted">—</span>
-              }
-            </td>
-          </ng-container>
+        <ng-container matColumnDef="deposit">
+          <th mat-header-cell *matHeaderCellDef>Deposit</th>
+          <td mat-cell *matCellDef="let lease">{{ formatAmount(lease.securityDeposit) }}</td>
+        </ng-container>
 
-          <tr mat-header-row *matHeaderRowDef="tableColumns()"></tr>
-          <tr mat-row *matRowDef="let row; columns: tableColumns()"></tr>
-        </table>
-      }
-    </mat-card-content>
+        <ng-container matColumnDef="tenants">
+          <th mat-header-cell *matHeaderCellDef>Tenants</th>
+          <td mat-cell *matCellDef="let lease">{{ tenantNames(lease) }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef>Status</th>
+          <td mat-cell *matCellDef="let lease">
+            <span [class]="leasePillClass(lease)">{{ isActive(lease) ? 'Active' : 'Closed' }}</span>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef>Actions</th>
+          <td mat-cell *matCellDef="let lease" class="actions-cell">
+            @if (isActive(lease)) {
+              <button matButton="outlined" type="button" (click)="openRenew(lease)">
+                <mat-icon>autorenew</mat-icon>
+                Renew
+              </button>
+              <button matButton="outlined" type="button" (click)="openTerminate(lease)">
+                <mat-icon>remove_circle</mat-icon>
+                Terminate
+              </button>
+            } @else {
+              <span class="muted">—</span>
+            }
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="tableColumns()"></tr>
+        <tr mat-row *matRowDef="let row; columns: tableColumns()"></tr>
+      </table>
+    }
   </mat-card>
 </main>
