@@ -2,21 +2,17 @@
   <mat-card class="google-callback-card">
     @if (failed()) {
       <div class="callback-header">
-        <mat-icon class="callback-icon callback-icon-error">error</mat-icon>
+        <span class="callback-chip callback-chip-danger"><mat-icon>error</mat-icon></span>
         <h2>Sign-in didn't complete</h2>
       </div>
-      <mat-card-content>
-        <p class="callback-error" data-test="google-callback-error">{{ errorMessage() }}</p>
-        <a matButton="outlined" routerLink="/login" class="callback-back">Back to sign in</a>
-      </mat-card-content>
+      <p class="message error callback-error" data-test="google-callback-error">{{ errorMessage() }}</p>
+      <a matButton="outlined" routerLink="/login" class="callback-back">Back to sign in</a>
     } @else if (processing()) {
       <div class="callback-header">
-        <mat-icon class="callback-icon callback-icon-spinning">progress_activity</mat-icon>
+        <span class="callback-chip callback-chip-spinning"><mat-icon>progress_activity</mat-icon></span>
         <h2>Completing Google sign-in…</h2>
       </div>
-      <mat-card-content>
-        <p class="callback-hint">Hang tight — verifying your Google account with the server.</p>
-      </mat-card-content>
+      <p class="callback-hint">Hang tight — verifying your Google account with the server.</p>
     }
   </mat-card>
 </div>

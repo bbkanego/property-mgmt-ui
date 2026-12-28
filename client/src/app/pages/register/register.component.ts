@@ -4,7 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { MatFormField, MatLabel, MatHint } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatButton } from '@angular/material/button';
-import { MatCard, MatCardContent } from '@angular/material/card';
+import { MatCard } from '@angular/material/card';
 import { MatIcon } from '@angular/material/icon';
 import { AuthService } from '../../services/auth.service';
 import { apiErrorMessage } from '../../utils/api';
@@ -24,7 +24,7 @@ import { apiErrorMessage } from '../../utils/api';
  */
 @Component({
   selector: 'app-register',
-  imports: [FormsModule, RouterLink, MatFormField, MatLabel, MatHint, MatInput, MatButton, MatCard, MatCardContent, MatIcon],
+  imports: [FormsModule, RouterLink, MatFormField, MatLabel, MatHint, MatInput, MatButton, MatCard, MatIcon],
   templateUrl: './register.component.html',
   styleUrl: './register.component.scss',
 })

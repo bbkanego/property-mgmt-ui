@@ -1,46 +1,48 @@
-<mat-toolbar color="primary">
-  <mat-icon>home_work</mat-icon>
-  <span class="toolbar-title">Property Management</span>
-  <span class="toolbar-spacer"></span>
-  <button matButton="outlined" routerLink="/register">Create account</button>
-  <button matButton="outlined" routerLink="/login">Sign in</button>
-</mat-toolbar>
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark"><mat-icon>domain</mat-icon></span>
+    <span class="brand-name">PropMax</span>
+  </div>
+  <div class="topbar-actions">
+    <button matButton="outlined" routerLink="/register">Create account</button>
+    <button matButton="outlined" routerLink="/login">Sign in</button>
+  </div>
+</header>
 
 <main class="landing">
   <section class="hero">
-    <h1>Manage your properties with ease</h1>
+    <h1>Manage properties, <span class="hero-accent">not spreadsheets</span>.</h1>
     <p class="hero-subtitle">
-      A simple starting point for a property management platform — keep tabs
-      on your portfolio, units, and maintenance in one place.
+      PropMax keeps your portfolio, units, rent billing, and maintenance work
+      orders in one clean workspace — so your whole team sees the same picture.
     </p>
     <div class="hero-actions">
       <button matButton="filled" routerLink="/dashboard">Open the dashboard</button>
-      <button matButton="tonal" routerLink="/login">Sign in</button>
-      <button matButton="outlined" routerLink="/register">Create an account</button>
+      <button matButton="outlined" routerLink="/login">Sign in</button>
     </div>
   </section>
 
   <section class="features">
     <mat-card class="feature-card">
-      <mat-icon class="feature-icon">domain</mat-icon>
+      <span class="feature-chip"><mat-icon>domain</mat-icon></span>
       <h3>Portfolio overview</h3>
-      <p>See all of your properties and their current status at a glance.</p>
+      <p>Every property, unit, and lease in one glanceable list — with status pills and KPIs baked in.</p>
     </mat-card>
 
     <mat-card class="feature-card">
-      <mat-icon class="feature-icon">apartment</mat-icon>
-      <h3>Unit tracking</h3>
-      <p>Keep an eye on unit counts, availability, and occupancy.</p>
+      <span class="feature-chip"><mat-icon>receipt_long</mat-icon></span>
+      <h3>Rent &amp; billing</h3>
+      <p>Monthly charges, payments, and settlements tracked per property and owner.</p>
     </mat-card>
 
     <mat-card class="feature-card">
-      <mat-icon class="feature-icon">build</mat-icon>
+      <span class="feature-chip"><mat-icon>build</mat-icon></span>
       <h3>Maintenance</h3>
-      <p>Track maintenance status across your portfolio.</p>
+      <p>Report work orders, watch them move through triage, and log expenses as you go.</p>
     </mat-card>
   </section>
 </main>
 
 <footer class="landing-footer">
-  <p>Property Management &mdash; demo scaffold (Angular + Node BFF)</p>
+  <span class="footer-brand">PropMax</span> &mdash; demo scaffold (Angular + Node BFF)
 </footer>

@@ -1,85 +1,82 @@
 <div class="register-page">
   <mat-card class="register-card">
     <div class="register-header">
-      <mat-icon class="register-icon">person_add</mat-icon>
+      <span class="register-chip"><mat-icon>person_add</mat-icon></span>
       <h2>Create an account</h2>
       <p class="register-hint">
-        New applicants: set up your account here, and you'll be taken
-        straight to the application form. Staff accounts are provisioned
-        by an administrator.
+        Set up your account and you'll be taken straight to the application
+        form. Staff accounts are provisioned by an administrator.
       </p>
     </div>
 
-    <mat-card-content>
-      <form class="register-form" (ngSubmit)="onSubmit()">
-        <mat-form-field appearance="outline">
-          <mat-label>Username</mat-label>
-          <input
-            matInput
-            name="username"
-            [ngModel]="username()"
-            (ngModelChange)="username.set($event)"
-            autocomplete="username"
-          />
-          <mat-hint>3–64 characters</mat-hint>
-        </mat-form-field>
+    <form class="register-form" (ngSubmit)="onSubmit()">
+      <mat-form-field appearance="outline">
+        <mat-label>Username</mat-label>
+        <input
+          matInput
+          name="username"
+          [ngModel]="username()"
+          (ngModelChange)="username.set($event)"
+          autocomplete="username"
+        />
+        <mat-hint>3–64 characters</mat-hint>
+      </mat-form-field>
 
-        <mat-form-field appearance="outline">
-          <mat-label>Email (optional)</mat-label>
-          <input
-            matInput
-            name="email"
-            type="email"
-            [ngModel]="email()"
-            (ngModelChange)="email.set($event)"
-            autocomplete="email"
-          />
-        </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Email (optional)</mat-label>
+        <input
+          matInput
+          name="email"
+          type="email"
+          [ngModel]="email()"
+          (ngModelChange)="email.set($event)"
+          autocomplete="email"
+        />
+      </mat-form-field>
 
-        <mat-form-field appearance="outline">
-          <mat-label>Password</mat-label>
-          <input
-            matInput
-            name="password"
-            type="password"
-            [ngModel]="password()"
-            (ngModelChange)="password.set($event)"
-            autocomplete="new-password"
-          />
-          <mat-hint>At least 8 characters</mat-hint>
-        </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Password</mat-label>
+        <input
+          matInput
+          name="password"
+          type="password"
+          [ngModel]="password()"
+          (ngModelChange)="password.set($event)"
+          autocomplete="new-password"
+        />
+        <mat-hint>At least 8 characters</mat-hint>
+      </mat-form-field>
 
-        <mat-form-field appearance="outline">
-          <mat-label>Confirm password</mat-label>
-          <input
-            matInput
-            name="confirmPassword"
-            type="password"
-            [ngModel]="confirmPassword()"
-            (ngModelChange)="confirmPassword.set($event)"
-            autocomplete="new-password"
-          />
-        </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Confirm password</mat-label>
+        <input
+          matInput
+          name="confirmPassword"
+          type="password"
+          [ngModel]="confirmPassword()"
+          (ngModelChange)="confirmPassword.set($event)"
+          autocomplete="new-password"
+        />
+      </mat-form-field>
 
-        @if (errorMessage()) {
-          <p class="register-error" data-test="register-error">{{ errorMessage() }}</p>
-        }
+      @if (errorMessage()) {
+        <p class="message error register-error" data-test="register-error">{{ errorMessage() }}</p>
+      }
 
-        <button
-          matButton="filled"
-          type="submit"
-          class="register-submit"
-          data-test="register-submit"
-          [disabled]="submitting()"
-        >
-          Create account
-        </button>
+      <button
+        matButton="filled"
+        type="submit"
+        class="register-submit"
+        data-test="register-submit"
+        [disabled]="submitting()"
+      >
+        Create account
+      </button>
 
-        <p class="register-alt">
-          Already have an account?
-          <a routerLink="/login">Sign in</a>
-        </p>
-      </form>
-    </mat-card-content>
+      <p class="register-alt">
+        Already have an account?
+        <a routerLink="/login">Sign in</a>
+      </p>
+    </form>
   </mat-card>
 </div>

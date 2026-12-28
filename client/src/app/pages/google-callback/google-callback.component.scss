@@ -1,3 +1,8 @@
+// Public auth family: same centered, hairline-ringed card as login/register,
+// with an icon-chip header that swaps between the in-flight spinner (info
+// tint) and the failure state (danger tint). Error copy uses the shared
+// .message banner; colors come from the global workspace tokens.
+
 .google-callback-page {
   display: flex;
   justify-content: center;
@@ -7,29 +12,54 @@
 .google-callback-card {
   width: 100%;
   max-width: 420px;
-  padding: 1.5rem;
   text-align: center;
 }
 
 .callback-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
   margin-bottom: 1rem;
 
-  .callback-icon {
-    color: var(--mat-sys-primary);
+  .callback-chip {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    border: 1px solid var(--ws-info-border);
+    background: var(--ws-info-soft);
+    color: var(--ws-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    mat-icon {
+      font-size: 20px;
+      width: 20px;
+      height: 20px;
+      color: inherit;
+    }
   }
 
-  .callback-icon-error {
-    color: var(--mat-sys-error);
+  .callback-chip-danger {
+    border-color: var(--ws-danger-border);
+    background: var(--ws-danger-soft);
+    color: var(--ws-danger-text);
   }
 
   // Slow spin for the in-flight indicator (Material's own motion tokens
   // don't animate standalone icons).
-  .callback-icon-spinning {
+  .callback-chip-spinning mat-icon {
     animation: callback-spin 1.2s linear infinite;
   }
 
   h2 {
-    margin: 0.5rem 0 0.25rem;
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--ws-text);
   }
 }
 
@@ -44,16 +74,15 @@
 
 .callback-error {
   margin: 0 0 1rem;
-  color: var(--mat-sys-error);
-  font-size: 0.875rem;
 }
 
 .callback-hint {
   margin: 0;
-  font-size: 0.875rem;
-  color: var(--mat-sys-on-surface-variant);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ws-text-muted);
 }
 
 .callback-back {
-  margin-top: 0.5rem;
+  margin-top: 0.25rem;
 }

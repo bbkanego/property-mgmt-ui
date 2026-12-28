@@ -4,7 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatButton } from '@angular/material/button';
-import { MatCard, MatCardContent } from '@angular/material/card';
+import { MatCard } from '@angular/material/card';
 import { MatIcon } from '@angular/material/icon';
 import { AuthService } from '../../services/auth.service';
 import { apiErrorMessage } from '../../utils/api';
@@ -35,7 +35,6 @@ import { apiErrorMessage } from '../../utils/api';
     MatInput,
     MatButton,
     MatCard,
-    MatCardContent,
     MatIcon,
   ],
   templateUrl: './login.component.html',

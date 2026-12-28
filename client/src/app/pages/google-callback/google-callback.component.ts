@@ -1,7 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButton } from '@angular/material/button';
-import { MatCard, MatCardContent } from '@angular/material/card';
+import { MatCard } from '@angular/material/card';
 import { MatIcon } from '@angular/material/icon';
 import { AuthService } from '../../services/auth.service';
 import { apiErrorMessage } from '../../utils/api';
@@ -26,7 +26,7 @@ import { apiErrorMessage } from '../../utils/api';
  */
 @Component({
   selector: 'app-google-callback',
-  imports: [RouterLink, MatButton, MatCard, MatCardContent, MatIcon],
+  imports: [RouterLink, MatButton, MatCard, MatIcon],
   templateUrl: './google-callback.component.html',
   styleUrl: './google-callback.component.scss',
 })

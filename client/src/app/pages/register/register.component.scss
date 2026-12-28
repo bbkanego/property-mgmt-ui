@@ -1,5 +1,7 @@
 // Mirrors the login page's layout so the two public forms feel like one
-// family (same card width, spacing, and error styling).
+// family (same card width, chip header, spacing, and shared .message error
+// banner). Colors come from the global workspace tokens.
+
 .register-page {
   display: flex;
   justify-content: center;
@@ -9,25 +11,50 @@
 .register-card {
   width: 100%;
   max-width: 420px;
-  padding: 1.5rem;
 }
 
 .register-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 1.25rem;
   text-align: center;
-  margin-bottom: 1rem;
 
-  .register-icon {
-    color: var(--mat-sys-primary);
+  .register-chip {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    border: 1px solid var(--ws-info-border);
+    background: var(--ws-info-soft);
+    color: var(--ws-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    mat-icon {
+      font-size: 20px;
+      width: 20px;
+      height: 20px;
+      color: inherit;
+    }
   }
 
   h2 {
-    margin: 0.5rem 0 0.25rem;
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--ws-text);
   }
 
   .register-hint {
     margin: 0;
-    font-size: 0.875rem;
-    color: var(--mat-sys-on-surface-variant);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.5;
+    color: var(--ws-text-muted);
   }
 }
 
@@ -39,26 +66,27 @@
   mat-form-field {
     width: 100%;
   }
-}
 
-.register-error {
-  margin: 0;
-  color: var(--mat-sys-error);
-  font-size: 0.875rem;
+  // The shared .message banner shouldn't pick up browser <p> margins.
+  .message {
+    margin: 0;
+  }
 }
 
 .register-submit {
   width: 100%;
-  margin-top: 0.5rem;
+  margin-top: 0.25rem;
 }
 
 .register-alt {
   margin: 0.75rem 0 0;
   text-align: center;
-  font-size: 0.875rem;
-  color: var(--mat-sys-on-surface-variant);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ws-text-muted);
 
   a {
-    color: var(--mat-sys-primary);
+    color: var(--ws-primary);
+    font-weight: 600;
   }
 }
