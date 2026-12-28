@@ -8,34 +8,12 @@
   width: 100%;
 }
 
-.message {
-  padding: 0.75rem 1rem;
-  border-radius: 8px;
-  font-size: 0.9rem;
-}
-
-.message.error {
-  color: var(--mat-sys-error);
-}
-
-.message.success {
-  color: var(--mat-sys-primary);
-}
-
-mat-card-title {
-  display: flex;
-  align-items: center;
-}
-
-.title-spacer {
-  flex: 1;
-}
-
-// .button-link lives in the global stylesheet (shared across pages).
+// .message banners and .empty-state live in the global stylesheet.
 
 .actions-cell {
   display: flex;
   gap: 0.5rem;
+  justify-content: flex-end;
 }
 
 button.warn {

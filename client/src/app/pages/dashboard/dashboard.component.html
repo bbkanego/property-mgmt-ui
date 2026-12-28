@@ -1,4 +1,3 @@
-
 <main class="dashboard">
   @if (errorMessage()) {
     <mat-card class="error-card">
@@ -7,21 +6,61 @@
   }
 
   @if (profile()) {
-    <mat-card class="profile-card">
-      <div class="profile-greeting">
-        <h2>Welcome back, {{ displayName() }}</h2>
-        @if (roleLabel(); as label) {
-          <span class="role-chip">{{ label }}</span>
+    <header class="page-header greeting">
+      <span class="icon-chip"><mat-icon>waving_hand</mat-icon></span>
+      <div class="page-header-text">
+        <h1>Welcome back, {{ displayName() }}</h1>
+        @if (profile()!.email) {
+          <span class="subtitle">{{ profile()!.email }}</span>
         }
       </div>
-      @if (profile()!.email) {
-        <p class="profile-subline">{{ profile()!.email }}</p>
+      @if (roleLabel(); as label) {
+        <span class="role-chip">{{ label }}</span>
       }
-    </mat-card>
+    </header>
+
+    <section class="kpi-grid" aria-label="Portfolio overview">
+      <div class="kpi">
+        <span class="kpi-label">Properties</span>
+        <span class="kpi-value">{{ totalProperties() }}</span>
+        <span class="kpi-foot">
+          <mat-icon>home_work</mat-icon>
+          {{ totalUnits() }} {{ totalUnits() === 1 ? 'unit' : 'units' }} total
+        </span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-label">Active</span>
+        <span class="kpi-value">{{ activeProperties() }}</span>
+        <span class="kpi-foot">
+          <mat-icon>check_circle</mat-icon>
+          operational now
+        </span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-label">Needs attention</span>
+        <span class="kpi-value">{{ attentionProperties() }}</span>
+        <span class="kpi-foot">
+          <mat-icon>warning</mat-icon>
+          maintenance or inactive
+        </span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-label">Units</span>
+        <span class="kpi-value">{{ totalUnits() }}</span>
+        <span class="kpi-foot">
+          <mat-icon>grid_view</mat-icon>
+          across the portfolio
+        </span>
+      </div>
+    </section>
   }
 
   <mat-card class="properties-card">
-    <h2>Properties</h2>
+    <div class="section-head">
+      <h2>Properties</h2>
+      <span class="count-badge">{{ propertyList().length }}</span>
+      <span class="spacer"></span>
+    </div>
     <table mat-table [dataSource]="propertyList()" class="properties-table">
       <ng-container matColumnDef="name">
         <th mat-header-cell *matHeaderCellDef>Name</th>
@@ -40,12 +79,15 @@
 
       <ng-container matColumnDef="status">
         <th mat-header-cell *matHeaderCellDef>Status</th>
-        <td mat-cell *matCellDef="let property">{{ property.status }}</td>
+        <td mat-cell *matCellDef="let property">
+          <span [class]="statusPillClass(property.status)">
+            {{ statusLabel(property.status) }}
+          </span>
+        </td>
       </ng-container>
 
       <tr mat-header-row *matHeaderRowDef="tableColumns"></tr>
       <tr mat-row *matRowDef="let row; columns: tableColumns"></tr>
     </table>
   </mat-card>
-
 </main>

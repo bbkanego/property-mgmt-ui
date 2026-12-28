@@ -8,77 +8,85 @@
   width: 100%;
 }
 
-.message {
-  padding: 0.75rem 1rem;
-  border-radius: 8px;
-  font-size: 0.9rem;
+// .message banners, .page-header, .section-head and .empty-state are global.
+
+.list-card .section-head {
+  margin-bottom: 0.75rem;
 }
 
-.message.error {
-  color: var(--mat-sys-error);
+// Compact status filter riding in the section-head toolbar row.
+.status-filter {
+  width: 170px;
+  margin: 0;
 }
 
-.message.success {
-  color: var(--mat-sys-primary);
-}
-
-// Action row above the pipeline table (file button + filter + reload).
-.page-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  align-items: center;
-  margin-bottom: 0.5rem;
-}
-
-.apps-table,
-.approval-table {
+.apps-table {
   width: 100%;
 }
 
-.approval-card {
-  border-left: 4px solid var(--mat-sys-primary);
-}
-
-.approval-note {
+// Applicant-facing note: the server already scopes their list.
+.scope-note {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
   margin: 0 0 0.75rem;
-  font-size: 0.85rem;
-  opacity: 0.8;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ws-text-muted);
 }
 
-.approval-table th {
-  width: 12rem;
-  text-align: left;
-  padding-right: 0.75rem;
+.scope-note mat-icon {
+  font-size: 15px;
+  width: 15px;
+  height: 15px;
+  color: inherit;
 }
 
-.badge {
-  display: inline-block;
-  padding: 0.2rem 0.6rem;
-  border-radius: 999px;
-  background: rgb(0 0 0 / 8%);
-  font-size: 0.8rem;
-  font-weight: 600;
+// Applicant cell: name on its own line, contact details muted beneath.
+.applicant-name {
+  display: block;
+  font-weight: 500;
 }
 
 .contact {
   display: block;
-  font-size: 0.8rem;
-  opacity: 0.7;
+  font-size: 12px;
+  color: var(--ws-text-muted);
 }
 
 .actions-cell button {
   margin-right: 0.5rem;
 }
 
-.empty {
-  opacity: 0.7;
-  font-size: 0.9rem;
+// Approval result card: indigo accent rail + quiet definition table.
+.approval-card {
+  border-left: 4px solid var(--ws-primary);
 }
 
-// Applicant-facing note: the server already scopes their list.
-.scope-note {
-  margin: 0 0 0.5rem;
-  font-size: 0.85rem;
-  opacity: 0.75;
+.approval-note {
+  margin: 0 0 0.75rem;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ws-text-muted);
+}
+
+.approval-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.approval-table th {
+  width: 12rem;
+  text-align: left;
+  padding: 0.35rem 0.75rem 0.35rem 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ws-text-muted);
+  vertical-align: top;
+}
+
+.approval-table td {
+  padding: 0.35rem 0;
+  font-size: 13px;
+  color: var(--ws-text-secondary);
 }

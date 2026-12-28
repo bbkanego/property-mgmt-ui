@@ -8,37 +8,64 @@
   width: 100%;
 }
 
-.message {
-  padding: 0.75rem 1rem;
-  border-radius: 8px;
-  font-size: 0.9rem;
+// .message banners, .page-header, .section-head, .status-pill,
+// .kpi-grid/.kpi and .empty-state all live in the global stylesheet.
+
+// Danger tint on the Overdue KPI while any charge is past due.
+.kpi.is-alert .kpi-value,
+.kpi.is-alert .kpi-foot {
+  color: var(--ws-danger-text);
 }
 
-.message.error {
-  color: var(--mat-sys-error);
+// Settlement receipt card: indigo accent rail + quiet definition table,
+// mirroring the approval-result card on the applications page.
+.settlement-card {
+  border-left: 4px solid var(--ws-primary);
 }
 
-.message.success {
-  color: var(--mat-sys-primary);
+.settlement-table {
+  width: 100%;
+  border-collapse: collapse;
 }
 
-.fields {
+.settlement-table th {
+  width: 10rem;
+  text-align: left;
+  padding: 0.35rem 0.75rem 0.35rem 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ws-text-muted);
+  vertical-align: top;
+}
+
+.settlement-table td {
+  padding: 0.35rem 0;
+  font-size: 13px;
+  color: var(--ws-text-secondary);
+}
+
+// Compact lease filter riding in the section-head toolbar row.
+.lease-filter {
+  width: 220px;
+  margin: 0;
+}
+
+// Quiet scope note above the overdue table.
+.scope-note {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
   align-items: center;
+  gap: 0.4rem;
+  margin: 0 0 0.75rem;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ws-text-muted);
 }
 
-// Action row above the charges table (create/payment buttons + filter row).
-.page-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  align-items: center;
-}
-
-.filter-row {
-  margin-bottom: 0.5rem;
+.scope-note mat-icon {
+  font-size: 15px;
+  width: 15px;
+  height: 15px;
+  color: inherit;
 }
 
 .charges-table,
@@ -46,52 +73,51 @@
   width: 100%;
 }
 
-.settlement-card {
-  border-left: 4px solid var(--mat-sys-primary);
+// Contract cell: property name on its own line, unit + lease muted beneath.
+.contract-main {
+  display: block;
+  font-weight: 500;
 }
 
-.note {
-  margin: 0 0 0.75rem;
-  font-size: 0.85rem;
-  opacity: 0.8;
+.contract-sub {
+  display: block;
+  font-size: 12px;
+  color: var(--ws-text-muted);
 }
 
-.badge {
-  display: inline-block;
-  padding: 0.2rem 0.6rem;
+// Payment method cell: label on its own line, reference muted beneath.
+.method-label {
+  display: block;
+  font-weight: 500;
+}
+
+.contact {
+  display: block;
+  font-size: 12px;
+  color: var(--ws-text-muted);
+}
+
+// Settled-charge references as small neutral chips.
+.settle-chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.settle-chip {
+  padding: 0.1rem 0.45rem;
+  border: 1px solid var(--ws-divider);
   border-radius: 999px;
-  background: rgb(0 0 0 / 8%);
-  font-size: 0.8rem;
+  background: var(--ws-neutral-soft);
+  font-size: 11px;
   font-weight: 600;
-  margin-right: 0.25rem;
-}
-
-.badge.overdue-badge {
-  background: var(--mat-sys-error-container);
-  color: var(--mat-sys-on-error-container);
-}
-
-.overdue {
-  color: var(--mat-sys-error);
-  font-weight: 600;
+  color: var(--ws-text-secondary);
 }
 
 .muted {
   opacity: 0.5;
 }
 
-.contact {
-  display: block;
-  font-size: 0.8rem;
-  opacity: 0.7;
-}
-
 .actions-cell button {
   margin-right: 0.5rem;
-}
-
-.toggle-icon {
-  font-size: 1.1rem;
-  width: 1.1rem;
-  height: 1.1rem;
 }

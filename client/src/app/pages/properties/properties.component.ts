@@ -2,7 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { MatButton } from '@angular/material/button';
-import { MatCard, MatCardTitle, MatCardContent } from '@angular/material/card';
+import { MatCard, MatCardContent } from '@angular/material/card';
 import { MatIcon } from '@angular/material/icon';
 import {
   MatTable,
@@ -36,7 +36,6 @@ import type { PropertyDetailResponse, PropertyResponse, PropertyStatus } from '.
     RouterLink,
     MatButton,
     MatCard,
-    MatCardTitle,
     MatCardContent,
     MatIcon,
     MatTable,
@@ -85,6 +84,18 @@ export class PropertiesComponent {
 
   statusLabel(status: PropertyStatus): string {
     return labelize(status);
+  }
+
+  /** Status → full status-pill class list (base + variant). */
+  statusPillClass(status: PropertyStatus): string {
+    switch (status) {
+      case 'active':
+        return 'status-pill ok';
+      case 'maintenance':
+        return 'status-pill warn';
+      default:
+        return 'status-pill danger';
+    }
   }
 
   /**

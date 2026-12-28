@@ -30,6 +30,27 @@
   --ws-primary: #6366f1; // indigo buttons
   --ws-primary-hover: #4f46e5;
   --ws-accent: #7c3aed; // violet checkboxes / active indicators
+
+  // Semantic status palette (status pills, banners, KPI accents, danger rows).
+  --ws-success: #10b981;
+  --ws-success-soft: #ecfdf5;
+  --ws-success-border: #a7f3d0;
+  --ws-success-text: #047857;
+  --ws-warn: #f59e0b;
+  --ws-warn-soft: #fffbeb;
+  --ws-warn-border: #fde68a;
+  --ws-warn-text: #b45309;
+  --ws-danger: #ef4444;
+  --ws-danger-soft: #fef2f2;
+  --ws-danger-border: #fecaca;
+  --ws-danger-text: #b91c1c;
+  --ws-info-soft: #eef2ff;
+  --ws-info-border: #e0e7ff;
+  --ws-info-text: #4338ca;
+  --ws-neutral-soft: #f3f4f6;
+
+  // Elevation-free ring used across cards / chips / pills.
+  --ws-ring: var(--ws-divider);
 }
 
 html {
@@ -200,6 +221,324 @@ html {
   font-size: 1rem;
   width: auto;
   height: auto;
+}
+
+// ---------------------------------------------------------------------------
+// Shared banner (.message) — success / error / info strips used at the top
+// of staff pages. Hairline ring + soft tint + a leading accent, so the
+// message reads as a deliberate alert rather than loose colored text.
+// ---------------------------------------------------------------------------
+.message {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--ws-divider);
+  border-radius: 8px;
+  background: var(--ws-neutral-soft);
+  color: var(--ws-text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.message::before {
+  content: '';
+  flex: none;
+  align-self: stretch;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--ws-text-muted);
+}
+
+.message.error {
+  background: var(--ws-danger-soft);
+  border-color: var(--ws-danger-border);
+  color: var(--ws-danger-text);
+}
+
+.message.error::before {
+  background: var(--ws-danger);
+}
+
+.message.success {
+  background: var(--ws-success-soft);
+  border-color: var(--ws-success-border);
+  color: var(--ws-success-text);
+}
+
+.message.success::before {
+  background: var(--ws-success);
+}
+
+// ---------------------------------------------------------------------------
+// Page header: an icon chip + title/subtitle on the left and an action slot
+// on the right. Gives every staff page a consistent, branded top line
+// instead of a bare <h1>.
+// ---------------------------------------------------------------------------
+.page-header {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.25rem 0 1.25rem;
+}
+
+.page-header .icon-chip {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid var(--ws-info-border);
+  background: var(--ws-info-soft);
+  color: var(--ws-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.page-header .icon-chip mat-icon {
+  font-size: 20px;
+  width: 20px;
+  height: 20px;
+  color: inherit;
+}
+
+.page-header-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.page-header-text h1,
+.page-header-text h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ws-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.page-header-text .subtitle {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ws-text-muted);
+}
+
+.page-header-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+// ---------------------------------------------------------------------------
+// Section head: a refined heading row for use INSIDE a card's content —
+// title on the left, an optional count badge, and an action slot pushed to
+// the right. Replaces ad-hoc "title + spacer + button" scaffolding.
+// ---------------------------------------------------------------------------
+.section-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.9rem;
+}
+
+.section-head h2,
+.section-head .section-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ws-text);
+}
+
+.section-head .count-badge {
+  flex: none;
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--ws-divider);
+  border-radius: 999px;
+  background: var(--ws-neutral-soft);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ws-text-secondary);
+}
+
+.section-head .spacer {
+  flex: 1;
+}
+
+// ---------------------------------------------------------------------------
+// Status pills: compact semantic chips rendered in table cells and headers.
+// Base pill is neutral; variants tint the background/text/border. A leading
+// dot keeps low-contrast states readable.
+// ---------------------------------------------------------------------------
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid var(--ws-divider);
+  background: var(--ws-neutral-soft);
+  color: var(--ws-text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.status-pill::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ws-text-muted);
+}
+
+.status-pill.ok {
+  background: var(--ws-success-soft);
+  border-color: var(--ws-success-border);
+  color: var(--ws-success-text);
+}
+
+.status-pill.ok::before {
+  background: var(--ws-success);
+}
+
+.status-pill.warn {
+  background: var(--ws-warn-soft);
+  border-color: var(--ws-warn-border);
+  color: var(--ws-warn-text);
+}
+
+.status-pill.warn::before {
+  background: var(--ws-warn);
+}
+
+.status-pill.danger {
+  background: var(--ws-danger-soft);
+  border-color: var(--ws-danger-border);
+  color: var(--ws-danger-text);
+}
+
+.status-pill.danger::before {
+  background: var(--ws-danger);
+}
+
+.status-pill.info {
+  background: var(--ws-info-soft);
+  border-color: var(--ws-info-border);
+  color: var(--ws-info-text);
+}
+
+.status-pill.info::before {
+  background: var(--ws-primary);
+}
+
+// ---------------------------------------------------------------------------
+// KPI grid: a responsive row of metric cards for the dashboard. Each card
+// shows a label, a big value, and an optional delta/footnote. Hairline ring,
+// no elevation — consistent with the rest of the workspace.
+// ---------------------------------------------------------------------------
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+@media (max-width: 900px) {
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .kpi-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--ws-ring);
+  border-radius: 10px;
+  background: var(--ws-canvas);
+}
+
+.kpi .kpi-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ws-text-muted);
+}
+
+.kpi .kpi-value {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ws-text);
+  line-height: 1.2;
+}
+
+.kpi .kpi-foot {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ws-text-secondary);
+}
+
+.kpi .kpi-foot mat-icon {
+  font-size: 15px;
+  width: 15px;
+  height: 15px;
+  color: inherit;
+}
+
+// ---------------------------------------------------------------------------
+// Empty state: a quiet, centered placeholder shown when a list has no rows.
+// Icons + copy instead of a bare table header over nothing.
+// ---------------------------------------------------------------------------
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 2rem 1rem;
+  text-align: center;
+  color: var(--ws-text-muted);
+}
+
+.empty-state mat-icon {
+  font-size: 28px;
+  width: 28px;
+  height: 28px;
+  color: var(--ws-text-muted);
+}
+
+.empty-state p {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ws-text-secondary);
+}
+
+// ---------------------------------------------------------------------------
+// Table polish: subtle row hover + aligned action cells, applied globally so
+// every mat-table reads cleanly without per-page overrides.
+// ---------------------------------------------------------------------------
+.mat-mdc-table .mat-mdc-row:hover {
+  background: var(--ws-row-divider);
 }
 
 // ---------------------------------------------------------------------------

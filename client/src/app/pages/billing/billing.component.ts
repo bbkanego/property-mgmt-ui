@@ -1,7 +1,7 @@
 import { Component, inject, signal, computed } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatButton } from '@angular/material/button';
-import { MatCard, MatCardTitle, MatCardContent } from '@angular/material/card';
+import { MatCard } from '@angular/material/card';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatSelect, MatOption } from '@angular/material/select';
 import { MatIcon } from '@angular/material/icon';
@@ -23,8 +23,10 @@ import { AuthService } from '../../services/auth.service';
 import { apiErrorMessage } from '../../utils/api';
 import { formatAmount, labelize } from '../../utils/format';
 import type {
+  ChargeFrequency,
   ChargeResponse,
   LeaseResponse,
+  PaymentMethod,
   PaymentResponse,
 } from '../../models/api-types';
 import { ChargeDialog, PaymentDialog, DIALOG_WIDTH } from '../../components/dialogs/dialogs.component';
@@ -45,8 +47,6 @@ import { ChargeDialog, PaymentDialog, DIALOG_WIDTH } from '../../components/dial
   imports: [
     MatButton,
     MatCard,
-    MatCardTitle,
-    MatCardContent,
     MatFormField,
     MatLabel,
     MatSelect,
@@ -93,6 +93,17 @@ export class BillingComponent {
       : ['id', 'contract', 'description', 'amount', 'dueDate', 'frequency', 'status'],
   );
   readonly paymentColumns = ['id', 'contract', 'amount', 'paidOn', 'method', 'settled'] as const;
+
+  // ---- KPIs (reflect the charges currently in view) ----
+  readonly openCount = computed(() => this.charges().filter((c) => c.status === 'OPEN').length);
+  readonly openTotal = computed(() =>
+    this.charges().filter((c) => c.status === 'OPEN').reduce((sum, c) => sum + c.amount, 0),
+  );
+  readonly overdueCount = computed(() => this.charges().filter((c) => c.overdue).length);
+  readonly collectedTotal = computed(() =>
+    this.payments().reduce((sum, p) => sum + p.amount, 0),
+  );
+  readonly leaseCount = computed(() => new Set(this.charges().map((c) => c.leaseId)).size);
 
   constructor() {
     this.reload();
@@ -188,8 +199,45 @@ export class BillingComponent {
     });
   }
 
-  contractLabel(charge: ChargeResponse): string {
-    return `${charge.propertyName} · unit ${charge.unitNumber} · lease #${charge.leaseId}`;
+  /** Full pill class list for a charge's status (bound via [class]). */
+  chargePillClass(charge: ChargeResponse): string {
+    if (charge.overdue) return 'status-pill danger';
+    return charge.status === 'PAID'
+      ? 'status-pill ok'
+      : charge.status === 'OPEN'
+        ? 'status-pill warn'
+        : 'status-pill';
+  }
+
+  /** "Jan 15, 2026" style label for yyyy-mm-dd wire dates. */
+  formatDate(iso: string): string {
+    const date = new Date(`${iso}T00:00:00`);
+    return isNaN(date.getTime())
+      ? iso
+      : date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+
+  /** "Bank transfer" style label for payment methods. */
+  paymentMethodLabel(method: PaymentMethod): string {
+    const labels: Record<PaymentMethod, string> = {
+      CASH: 'Cash',
+      CARD: 'Card',
+      CHECK: 'Check',
+      BANK_TRANSFER: 'Bank transfer',
+      ONLINE: 'Online',
+    };
+    return labels[method];
+  }
+
+  /** "One-time" / "Monthly" style label for charge frequencies. */
+  frequencyLabel(frequency: ChargeFrequency): string {
+    const labels: Record<ChargeFrequency, string> = {
+      ONE_TIME: 'One-time',
+      MONTHLY: 'Monthly',
+      QUARTERLY: 'Quarterly',
+      ANNUAL: 'Annual',
+    };
+    return labels[frequency];
   }
 
   /** Look up a lease for payment rows; undefined if it's not loaded. */

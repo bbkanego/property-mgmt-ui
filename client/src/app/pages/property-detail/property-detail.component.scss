@@ -8,46 +8,72 @@
   width: 100%;
 }
 
-.message {
-  padding: 0.75rem 1rem;
-  border-radius: 8px;
-  font-size: 0.9rem;
-}
+// .message banners, .page-header, .kpi-grid/.kpi, .section-head and
+// .empty-state all live in the global stylesheet.
 
-.message.error {
-  color: var(--mat-sys-error);
-}
-
-.message.success {
-  color: var(--mat-sys-primary);
-}
-
-.note {
-  margin: 0.5rem 0 0;
-  font-size: 0.85rem;
-  opacity: 0.8;
-}
-
-.summary-line {
-  margin: 0.25rem 0 0.5rem;
-}
-
-// Action row under the summary (Edit / Add unit / Delete).
-.summary-actions {
+// Owner chips: small neutral pills listing the property's owners.
+.owners-row {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
   align-items: center;
-  margin-top: 0.5rem;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.owners-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ws-text-muted);
+}
+
+.owner-chip {
+  padding: 0.2rem 0.6rem;
+  border: 1px solid var(--ws-divider);
+  border-radius: 999px;
+  background: var(--ws-canvas);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ws-text-secondary);
+}
+
+// Loading placeholder while the property + units requests resolve.
+.loading-state {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1rem;
+  border: 1px dashed var(--ws-divider);
+  border-radius: 10px;
+  color: var(--ws-text-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.loading-state mat-icon {
+  font-size: 17px;
+  width: 17px;
+  height: 17px;
+  color: inherit;
+}
+
+.units-card .section-head {
+  margin-bottom: 0.75rem;
 }
 
 .units-table {
   width: 100%;
 }
 
+// Writer view: the inline status select keeps the table row calm.
+.status-select {
+  max-width: 130px;
+}
+
 .actions-cell {
   display: flex;
   gap: 0.5rem;
+  justify-content: flex-end;
 }
 
 button.warn {

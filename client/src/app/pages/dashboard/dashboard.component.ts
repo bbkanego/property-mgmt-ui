@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { MatCard } from '@angular/material/card';
+import { MatIcon } from '@angular/material/icon';
 import {
   MatTable,
   MatColumnDef,
@@ -14,7 +15,7 @@ import {
 } from '@angular/material/table';
 import { AuthService, type UserProfile } from '../../services/auth.service';
 import { PropertyService } from '../../services/property.service';
-import type { PropertyResponse } from '../../models/api-types';
+import type { PropertyResponse, PropertyStatus } from '../../models/api-types';
 import { apiErrorMessage } from '../../utils/api';
 import { labelize } from '../../utils/format';
 
@@ -31,6 +32,7 @@ import { labelize } from '../../utils/format';
   selector: 'app-dashboard',
   imports: [
     MatCard,
+    MatIcon,
     MatTable,
     MatColumnDef,
     MatHeaderCell,
@@ -68,6 +70,43 @@ export class DashboardComponent {
     const role = this.auth.userRole();
     return role === null ? null : labelize(role);
   });
+
+  // ---- KPIs derived from the property list (GET /api/properties) ----
+
+  /** Count of all properties in the portfolio. */
+  readonly totalProperties = computed(() => this.propertyList().length);
+
+  /** Sum of unit counts across every property. */
+  readonly totalUnits = computed(() =>
+    this.propertyList().reduce((sum, p) => sum + p.units, 0),
+  );
+
+  /** Properties currently in the 'active' state. */
+  readonly activeProperties = computed(
+    () => this.propertyList().filter((p) => p.status === 'active').length,
+  );
+
+  /** Properties needing attention (maintenance or inactive). */
+  readonly attentionProperties = computed(
+    () => this.propertyList().filter((p) => p.status !== 'active').length,
+  );
+
+  /** Capitalized label for a property status (template-safe wrapper). */
+  statusLabel(status: PropertyStatus): string {
+    return labelize(status);
+  }
+
+  /** Status → full status-pill class list (base + variant). */
+  statusPillClass(status: PropertyStatus): string {
+    switch (status) {
+      case 'active':
+        return 'status-pill ok';
+      case 'maintenance':
+        return 'status-pill warn';
+      default:
+        return 'status-pill danger';
+    }
+  }
 
   constructor() {
     // authGuard already verified the session before this page loaded.

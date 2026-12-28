@@ -1,7 +1,7 @@
 import { Component, inject, signal, computed } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatButton } from '@angular/material/button';
-import { MatCard, MatCardTitle, MatCardContent } from '@angular/material/card';
+import { MatCard } from '@angular/material/card';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatSelect, MatOption } from '@angular/material/select';
 import { MatIcon } from '@angular/material/icon';
@@ -49,8 +49,6 @@ import { ApplicationDialog, DIALOG_WIDTH } from '../../components/dialogs/dialog
   imports: [
     MatButton,
     MatCard,
-    MatCardTitle,
-    MatCardContent,
     MatFormField,
     MatLabel,
     MatSelect,
@@ -147,6 +145,22 @@ export class ApplicationsComponent {
 
   statusLabel(status: string): string {
     return labelize(status);
+  }
+
+  /** Application status → full status-pill class list (base + variant). */
+  statusPillClass(status: string): string {
+    switch (status) {
+      case 'APPROVED':
+        return 'status-pill ok';
+      case 'REJECTED':
+        return 'status-pill danger';
+      case 'SCREENING':
+        return 'status-pill warn';
+      case 'WITHDRAWN':
+        return 'status-pill'; // neutral
+      default:
+        return 'status-pill info'; // SUBMITTED
+    }
   }
 
   formatAmount(amount: number): string {

@@ -2,7 +2,7 @@ import { Component, inject, signal, computed } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { MatButton } from '@angular/material/button';
-import { MatCard, MatCardTitle, MatCardContent } from '@angular/material/card';
+import { MatCard } from '@angular/material/card';
 import { MatSelect, MatOption } from '@angular/material/select';
 import { MatIcon } from '@angular/material/icon';
 import {
@@ -47,8 +47,6 @@ import { PropertyEditDialog, UnitAddDialog, DIALOG_WIDTH } from '../../component
   imports: [
     MatButton,
     MatCard,
-    MatCardTitle,
-    MatCardContent,
     MatSelect,
     MatOption,
     MatIcon,
@@ -95,6 +93,42 @@ export class PropertyDetailComponent {
 
   readonly propertyStatusOptions: PropertyStatus[] = ['active', 'maintenance', 'inactive'];
   readonly unitStatusOptions: UnitStatus[] = ['VACANT', 'OCCUPIED', 'MAINTENANCE'];
+
+  // ---- Unit KPIs for the overview strip ----
+  readonly totalUnits = computed(() => this.units().length);
+  readonly occupiedUnits = computed(
+    () => this.units().filter((u) => u.status === 'OCCUPIED').length,
+  );
+  readonly vacantUnits = computed(
+    () => this.units().filter((u) => u.status === 'VACANT').length,
+  );
+  readonly maintenanceUnits = computed(
+    () => this.units().filter((u) => u.status === 'MAINTENANCE').length,
+  );
+
+  /** Property status → full status-pill class list (base + variant). */
+  statusPillClass(status: PropertyStatus): string {
+    switch (status) {
+      case 'active':
+        return 'status-pill ok';
+      case 'maintenance':
+        return 'status-pill warn';
+      default:
+        return 'status-pill danger';
+    }
+  }
+
+  /** Unit status → full status-pill class list (base + variant). */
+  unitPillClass(status: UnitStatus): string {
+    switch (status) {
+      case 'OCCUPIED':
+        return 'status-pill ok';
+      case 'MAINTENANCE':
+        return 'status-pill warn';
+      default:
+        return 'status-pill info'; // VACANT
+    }
+  }
 
   constructor() {
     this.ownersApi.list().subscribe({
