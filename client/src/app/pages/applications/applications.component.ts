@@ -129,7 +129,11 @@ export class ApplicationsComponent {
     });
   }
 
-  /** Opens the filing dialog; reloads on success. */
+  /**
+   * Opens the filing dialog; reloads on success. All properties are passed —
+   * the dialog fetches each property's units up front and narrows both
+   * selects to vacancies (properties without one are not filable).
+   */
   openCreate(): void {
     const ref = this.dialogs.open(ApplicationDialog, {
       width: DIALOG_WIDTH,

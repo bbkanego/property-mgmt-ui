@@ -164,6 +164,16 @@ export interface ApplicationResponse {
   applicantName: string;
   applicantEmail?: string;
   applicantPhone?: string;
+  /** yyyy-mm-dd, when a move-in date was collected at filing. */
+  desiredMoveInDate?: string;
+  householdAdults?: number;
+  householdChildren?: number;
+  householdPets?: number;
+  employer?: string;
+  annualIncome?: number;
+  emergencyContactName?: string;
+  emergencyContactRelationship?: string;
+  emergencyContactPhone?: string;
   status: ApplicationStatus;
 }
 
@@ -172,6 +182,16 @@ export interface CreateApplicationRequest {
   applicantName: string;
   applicantEmail?: string;
   applicantPhone?: string;
+  /** yyyy-mm-dd (LocalDate on the wire). */
+  desiredMoveInDate?: string;
+  householdAdults?: number;
+  householdChildren?: number;
+  householdPets?: number;
+  employer?: string;
+  annualIncome?: number;
+  emergencyContactName?: string;
+  emergencyContactRelationship?: string;
+  emergencyContactPhone?: string;
 }
 
 export interface UpdateApplicationRequest {

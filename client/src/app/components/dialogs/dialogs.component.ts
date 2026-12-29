@@ -13,7 +13,7 @@ import {
   MatDialogModule,
 } from '@angular/material/dialog';
 import { MatButton } from '@angular/material/button';
-import { MatFormField, MatLabel, MatSuffix } from '@angular/material/form-field';
+import { MatFormField, MatLabel, MatHint, MatSuffix } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatSelect, MatOption } from '@angular/material/select';
 import { MatCheckbox } from '@angular/material/checkbox';
@@ -23,6 +23,7 @@ import {
   MatDatepickerToggle,
   MatDatepickerInput,
 } from '@angular/material/datepicker';
+import { forkJoin } from 'rxjs';
 import { OwnerService } from '../../services/owner.service';
 import { PropertyService } from '../../services/property.service';
 import { BillingService } from '../../services/billing.service';
@@ -80,6 +81,17 @@ function wireDate(date: Date): string {
   const m = String(date.getMonth() + 1).padStart(2, '0');
   const d = String(date.getDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
+}
+
+/**
+ * Normalize a numeric form-control value for the wire. `type="number"`
+ * inputs write strings (and '' when cleared), so parse rather than pass
+ * through; empty/invalid reads as "not provided".
+ */
+function wireNumber(value: number | string | null): number | undefined {
+  if (value === null || value === '') return undefined;
+  const n = typeof value === 'number' ? value : parseFloat(value);
+  return isNaN(n) ? undefined : n;
 }
 
 /**
@@ -1813,10 +1825,23 @@ export class LeaseTerminateDialog {
 
 // ---------------------------------------------------------------------------
 // Application dialog — applicant details for a unit
+//
+// Filing is vacancy-driven: there is no global units endpoint, so units for
+// every property are fetched in parallel when the dialog opens and both
+// selects filter from that map — the property list only offers properties
+// with at least one VACANT unit, and the unit picker only that property's
+// vacancies. The intake groups (move-in date, household, employment,
+// emergency contact) are all optional, mirroring the server's policy.
 // ---------------------------------------------------------------------------
 
 export interface ApplicationDialogData {
   properties: PropertyResponse[];
+}
+
+/** Vacant-unit option label: number, size and rent at a glance. */
+function vacantUnitLabel(unit: UnitResponse): string {
+  const size = `${unit.bedrooms} bd · ${unit.bathrooms} ba`;
+  return `${unit.unitNumber} — ${size} — ${formatAmount(unit.monthlyRent)}/mo`;
 }
 
 @Component({
@@ -1827,9 +1852,14 @@ export interface ApplicationDialogData {
     MatButton,
     MatFormField,
     MatLabel,
+    MatHint,
     MatInput,
     MatSelect,
     MatOption,
+    MatDatepicker,
+    MatDatepickerToggle,
+    MatDatepickerInput,
+    MatSuffix,
   ],
   template: `
     <h2 mat-dialog-title>File an application</h2>
@@ -1837,20 +1867,26 @@ export interface ApplicationDialogData {
       @if (errorMessage()) {
         <p class="dialog-error">{{ errorMessage() }}</p>
       }
+      @if (unitsLoading()) {
+        <p class="dialog-hint">Checking unit availability…</p>
+      } @else if (filableProperties().length === 0) {
+        <p class="dialog-hint">No properties have vacant units right now.</p>
+      }
       <form [formGroup]="form" (ngSubmit)="submit()">
         <mat-form-field>
           <mat-label>Property</mat-label>
           <mat-select formControlName="propertyId" (selectionChange)="onPropertyChange()">
-            @for (property of properties(); track property.id) {
+            @for (property of filableProperties(); track property.id) {
               <mat-option [value]="property.id">{{ propertyLabel(property) }}</mat-option>
             }
           </mat-select>
+          <mat-hint>Only properties with vacant units</mat-hint>
         </mat-form-field>
         <mat-form-field>
           <mat-label>Unit</mat-label>
           <mat-select formControlName="unitId">
-            @for (unit of unitsForSelectedProperty(); track unit.id) {
-              <mat-option [value]="unit.id">{{ unit.unitNumber }}</mat-option>
+            @for (unit of vacantUnitsForSelectedProperty(); track unit.id) {
+              <mat-option [value]="unit.id">{{ vacantUnitLabel(unit) }}</mat-option>
             }
           </mat-select>
         </mat-form-field>
@@ -1866,6 +1902,58 @@ export interface ApplicationDialogData {
           <mat-label>Applicant phone (optional)</mat-label>
           <input matInput formControlName="applicantPhone" />
         </mat-form-field>
+
+        <p class="dialog-section">Desired move-in</p>
+        <mat-form-field>
+          <mat-label>Move-in date (optional)</mat-label>
+          <input matInput [matDatepicker]="moveInPicker" formControlName="desiredMoveInDate" />
+          <mat-datepicker-toggle matSuffix [for]="moveInPicker" />
+          <mat-datepicker #moveInPicker />
+        </mat-form-field>
+
+        <p class="dialog-section">Household (optional)</p>
+        <div class="dialog-row three">
+          <mat-form-field>
+            <mat-label>Adults</mat-label>
+            <input matInput type="number" formControlName="householdAdults" />
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>Children</mat-label>
+            <input matInput type="number" formControlName="householdChildren" />
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>Pets</mat-label>
+            <input matInput type="number" formControlName="householdPets" />
+          </mat-form-field>
+        </div>
+
+        <p class="dialog-section">Employment (optional)</p>
+        <div class="dialog-row two">
+          <mat-form-field>
+            <mat-label>Employer</mat-label>
+            <input matInput formControlName="employer" />
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>Annual income</mat-label>
+            <input matInput type="number" formControlName="annualIncome" />
+          </mat-form-field>
+        </div>
+
+        <p class="dialog-section">Emergency contact (optional)</p>
+        <div class="dialog-row three">
+          <mat-form-field>
+            <mat-label>Name</mat-label>
+            <input matInput formControlName="emergencyContactName" />
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>Relationship</mat-label>
+            <input matInput formControlName="emergencyContactRelationship" />
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>Phone</mat-label>
+            <input matInput formControlName="emergencyContactPhone" />
+          </mat-form-field>
+        </div>
       </form>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
@@ -1881,6 +1969,28 @@ export interface ApplicationDialogData {
         display: grid;
         gap: 0.5rem;
       }
+      .dialog-row {
+        display: grid;
+        gap: 0.5rem;
+      }
+      .dialog-row.two {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .dialog-row.three {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .dialog-section {
+        margin: 0.25rem 0 0;
+        font-size: 0.72rem;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: #6b7280;
+      }
+      .dialog-hint {
+        margin: 0 0 0.75rem;
+        color: #6b7280;
+      }
       .dialog-error {
         color: #b91c1c;
         margin: 0 0 0.75rem;
@@ -1895,11 +2005,20 @@ export class ApplicationDialog {
   private readonly propertyService = inject(PropertyService);
   private readonly leasing = inject(LeasingService);
 
-  // Module-level helper exposed to the template (templates can't see module scope).
+  // Module-level helpers exposed to the template (templates can't see module scope).
   protected readonly propertyLabel = propertyLabel;
+  protected readonly vacantUnitLabel = vacantUnitLabel;
 
-  readonly properties = signal(this.data.properties);
+  readonly errorMessage = signal<string | null>(null);
+  readonly submitting = signal(false);
+
+  /**
+   * Units per property, fetched in parallel when the dialog opens — filing
+   * is vacancy-driven and there is no global units endpoint, so both selects
+   * filter from this map instead of re-fetching per choice.
+   */
   readonly unitsByProperty = signal<Record<number, UnitResponse[]>>({});
+  readonly unitsLoading = signal(true);
 
   readonly form = this.fb.group({
     propertyId: [null as number | null, Validators.required],
@@ -1907,24 +2026,60 @@ export class ApplicationDialog {
     applicantName: ['', Validators.required],
     applicantEmail: [''],
     applicantPhone: [''],
+    desiredMoveInDate: [null as Date | null],
+    householdAdults: this.fb.control<number | null>(null, Validators.min(0)),
+    householdChildren: this.fb.control<number | null>(null, Validators.min(0)),
+    householdPets: this.fb.control<number | null>(null, Validators.min(0)),
+    employer: ['', Validators.maxLength(125)],
+    annualIncome: this.fb.control<number | null>(null, Validators.min(0)),
+    emergencyContactName: ['', Validators.maxLength(125)],
+    emergencyContactRelationship: ['', Validators.maxLength(64)],
+    emergencyContactPhone: ['', Validators.maxLength(32)],
   });
-  readonly errorMessage = signal<string | null>(null);
-  readonly submitting = signal(false);
 
-  readonly unitsForSelectedProperty = computed(() => {
+  /** Properties that actually have at least one vacant unit. */
+  readonly filableProperties = computed(() =>
+    this.data.properties.filter((property) => this.vacantUnits(property.id).length > 0),
+  );
+
+  /** Vacant units of the selected property (none until one is chosen). */
+  readonly vacantUnitsForSelectedProperty = computed(() => {
     const id = this.form.controls.propertyId.value;
-    return id !== null ? (this.unitsByProperty()[id] ?? []) : [];
+    return id !== null ? this.vacantUnits(id) : [];
   });
 
-  private onPropertyChange(): void {
-    this.form.controls.unitId.setValue(null);
-    const id = this.form.controls.propertyId.value;
-    if (id !== null && !this.unitsByProperty()[id]) {
-      this.propertyService.listUnits(id).subscribe({
-        next: (units) =>
-          this.unitsByProperty.update((current) => ({ ...current, [id]: units })),
-      });
+  constructor() {
+    const ids = this.data.properties.map((property) => property.id);
+    if (ids.length === 0) {
+      this.unitsLoading.set(false);
+      return;
     }
+    forkJoin(ids.map((id) => this.propertyService.listUnits(id))).subscribe({
+      next: (lists) => {
+        const byProperty: Record<number, UnitResponse[]> = {};
+        ids.forEach((id, index) => (byProperty[id] = lists[index]));
+        this.unitsByProperty.set(byProperty);
+        this.unitsLoading.set(false);
+      },
+      error: (err) => {
+        this.errorMessage.set(apiErrorMessage(err));
+        this.unitsLoading.set(false);
+      },
+    });
+  }
+
+  private vacantUnits(propertyId: number): UnitResponse[] {
+    return (this.unitsByProperty()[propertyId] ?? []).filter((unit) => unit.status === 'VACANT');
+  }
+
+  /**
+   * Clear the unit when the property changes; preselect it when the
+   * property has exactly one vacancy (nothing else to choose).
+   */
+  private onPropertyChange(): void {
+    const id = this.form.controls.propertyId.value;
+    const vacancies = id !== null ? this.vacantUnits(id) : [];
+    this.form.controls.unitId.setValue(vacancies.length === 1 ? vacancies[0].id : null);
   }
 
   submit(): void {
@@ -1935,6 +2090,17 @@ export class ApplicationDialog {
       applicantName: this.form.controls.applicantName.value!.trim(),
       applicantEmail: this.form.controls.applicantEmail.value?.trim() || undefined,
       applicantPhone: this.form.controls.applicantPhone.value?.trim() || undefined,
+      desiredMoveInDate: this.form.controls.desiredMoveInDate.value
+        ? wireDate(this.form.controls.desiredMoveInDate.value)
+        : undefined,
+      householdAdults: wireNumber(this.form.controls.householdAdults.value),
+      householdChildren: wireNumber(this.form.controls.householdChildren.value),
+      householdPets: wireNumber(this.form.controls.householdPets.value),
+      employer: this.form.controls.employer.value!.trim() || undefined,
+      annualIncome: wireNumber(this.form.controls.annualIncome.value),
+      emergencyContactName: this.form.controls.emergencyContactName.value!.trim() || undefined,
+      emergencyContactRelationship: this.form.controls.emergencyContactRelationship.value!.trim() || undefined,
+      emergencyContactPhone: this.form.controls.emergencyContactPhone.value!.trim() || undefined,
     };
     this.leasing.createApplication(request).subscribe({
       next: (result) => {
