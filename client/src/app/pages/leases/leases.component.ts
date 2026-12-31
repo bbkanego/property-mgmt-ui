@@ -1,8 +1,9 @@
 import { Component, inject, signal, computed } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
-import { MatButton } from '@angular/material/button';
+import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatCard } from '@angular/material/card';
 import { MatIcon } from '@angular/material/icon';
+import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import {
   MatTable,
   MatColumnDef,
@@ -31,6 +32,7 @@ import {
   LeaseTerminateDialog,
   DIALOG_WIDTH,
 } from '../../components/dialogs/dialogs.component';
+import { PagerComponent, pageSlice } from '../../components/pager/pager.component';
 
 /**
  * Lease contracts (GET/POST /api/leases + renew/terminate).
@@ -49,8 +51,12 @@ import {
   selector: 'app-leases',
   imports: [
     MatButton,
+    MatIconButton,
     MatCard,
     MatIcon,
+    MatMenu,
+    MatMenuItem,
+    MatMenuTrigger,
     MatTable,
     MatColumnDef,
     MatHeaderCell,
@@ -61,6 +67,7 @@ import {
     MatCellDef,
     MatRow,
     MatRowDef,
+    PagerComponent,
   ],
   templateUrl: './leases.component.html',
   styleUrl: './leases.component.scss',
@@ -78,6 +85,10 @@ export class LeasesComponent {
 
   readonly leases = signal<LeaseResponse[]>([]);
   readonly properties = signal<PropertyResponse[]>([]);
+
+  // ---- Client-side paging (the backend takes no page/size params) ----
+  readonly page = signal(0);
+  readonly leasesInPage = computed(() => pageSlice(this.leases(), () => this.page()));
   readonly lastRenewal = signal<LeaseResponse | null>(null);
   readonly errorMessage = signal<string | null>(null);
   readonly successMessage = signal<string | null>(null);

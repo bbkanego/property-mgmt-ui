@@ -83,6 +83,7 @@
   opacity: 0.5;
 }
 
-.actions-cell button {
-  margin-right: 0.5rem;
+// Single kebab trigger instead of a row of action buttons.
+.actions-cell mat-icon-button {
+  margin: -0.25rem 0;
 }

@@ -1,7 +1,8 @@
 import { Component, inject, signal, computed } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
-import { MatButton } from '@angular/material/button';
+import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatCard } from '@angular/material/card';
+import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatSelect, MatOption } from '@angular/material/select';
 import { MatIcon } from '@angular/material/icon';
@@ -28,7 +29,14 @@ import type {
   ApplicationStatus,
   PropertyResponse,
 } from '../../models/api-types';
-import { ApplicationDialog, DIALOG_WIDTH } from '../../components/dialogs/dialogs.component';
+import {
+  ApplicationDialog,
+  ApplicationViewDialog,
+  ApplicationReviewDialog,
+  DIALOG_WIDTH,
+} from '../../components/dialogs/dialogs.component';
+import type { ApplicationReviewAction, ApplicationReviewDialogResult } from '../../components/dialogs/dialogs.component';
+import { PagerComponent, pageSlice } from '../../components/pager/pager.component';
 
 /**
  * Application pipeline (GET/POST /api/applications + transitions).
@@ -48,12 +56,17 @@ import { ApplicationDialog, DIALOG_WIDTH } from '../../components/dialogs/dialog
   selector: 'app-applications',
   imports: [
     MatButton,
+    MatIconButton,
     MatCard,
     MatFormField,
     MatLabel,
     MatSelect,
     MatOption,
     MatIcon,
+    MatMenu,
+    MatMenuItem,
+    MatMenuTrigger,
+    PagerComponent,
     MatTable,
     MatColumnDef,
     MatHeaderCell,
@@ -110,6 +123,11 @@ export class ApplicationsComponent {
     const filter = this.statusFilter();
     return filter ? this.applications().filter((a) => a.status === filter) : this.applications();
   });
+
+  // ---- Client-side paging (the backend takes no page/size params) ----
+  /** The status filter changes the result set, so it resets the page to 0. */
+  readonly page = signal(0);
+  readonly visibleInPage = computed(() => pageSlice(this.visible(), () => this.page()));
 
   constructor() {
     this.reload();
@@ -197,17 +215,44 @@ export class ApplicationsComponent {
     });
   }
 
-  approve(application: ApplicationResponse): void {
-    this.api.approveApplication(application.id).subscribe({
-      next: (result) => {
+  /**
+   * Reject / Withdraw / Approve all go through the review dialog: every
+   * decision records a reviewer comment (and reject/withdraw require reasons
+   * from the action's fixed label set — server-validated). The dialog calls
+   * the endpoint itself and closes with the result; on success the row (or
+   * the approval card) updates here. Screening stays a plain PATCH above.
+   */
+  openReview(application: ApplicationResponse, action: ApplicationReviewAction): void {
+    const ref = this.dialogs.open(ApplicationReviewDialog, {
+      width: DIALOG_WIDTH,
+      data: { application, action },
+    });
+    ref.afterClosed().subscribe((result: ApplicationReviewDialogResult | undefined) => {
+      if (!result) return;
+      if (result.kind === 'approval') {
         // Show all three objects the approve transaction created.
-        this.lastApproval.set(result);
+        this.lastApproval.set(result.approval);
         this.successMessage.set(
           `Application #${application.id} approved — tenant and lease created.`,
         );
         this.reload();
-      },
-      error: (err) => this.errorMessage.set(apiErrorMessage(err)),
+      } else {
+        const updated = result.application;
+        const items = this.applications().map((a) => (a.id === updated.id ? updated : a));
+        this.applications.set(items);
+        this.successMessage.set(`Application #${application.id} → ${updated.status}.`);
+      }
+    });
+  }
+
+  /**
+   * Opens the read-only detail popup for an application. The dialog re-fetches
+   * by id, so it always shows the current state rather than this row's snapshot.
+   */
+  view(application: ApplicationResponse): void {
+    this.dialogs.open(ApplicationViewDialog, {
+      width: DIALOG_WIDTH,
+      data: { applicationId: application.id },
     });
   }
 }

@@ -65,7 +65,7 @@
       <span class="spacer"></span>
       <mat-form-field class="status-filter">
         <mat-label>Status</mat-label>
-        <mat-select [value]="statusFilter()" (selectionChange)="statusFilter.set($event.value)">
+        <mat-select [value]="statusFilter()" (selectionChange)="statusFilter.set($event.value); page.set(0)">
           <mat-option [value]="''">All</mat-option>
           @for (status of statusOptions; track status) {
             <mat-option [value]="status">{{ statusLabel(status) }}</mat-option>
@@ -91,7 +91,7 @@
         <p>No applications match the current filter.</p>
       </div>
     } @else {
-      <table mat-table [dataSource]="visible()" class="apps-table">
+      <table mat-table [dataSource]="visibleInPage()" class="apps-table">
         <ng-container matColumnDef="id">
           <th mat-header-cell *matHeaderCellDef>#</th>
           <td mat-cell *matCellDef="let app">{{ app.id }}</td>
@@ -126,28 +126,43 @@
           <th mat-header-cell *matHeaderCellDef>Actions</th>
           <td mat-cell *matCellDef="let app" class="actions-cell">
             @if (auth.canReviewApplications()) {
-              @if (canScreen(app)) {
-                <button matButton="outlined" type="button" (click)="moveStatus(app, 'SCREENING')">
-                  <mat-icon>search</mat-icon>
-                  Screen
+              <button
+                matIconButton
+                type="button"
+                [matMenuTriggerFor]="rowMenu"
+                aria-label="Actions for application {{ app.id }}"
+                data-test="row-menu-trigger"
+              >
+                <mat-icon>more_vert</mat-icon>
+              </button>
+              <mat-menu #rowMenu="matMenu">
+                <button mat-menu-item type="button" (click)="view(app)">
+                  <mat-icon>visibility</mat-icon>
+                  View
                 </button>
-              }
-              @if (canRejectOrWithdraw(app)) {
-                <button matButton="outlined" type="button" (click)="moveStatus(app, 'REJECTED')">
-                  <mat-icon>block</mat-icon>
-                  Reject
-                </button>
-                <button matButton="outlined" type="button" (click)="moveStatus(app, 'WITHDRAWN')">
-                  <mat-icon>undo</mat-icon>
-                  Withdraw
-                </button>
-              }
-              @if (canApprove(app)) {
-                <button matButton="filled" type="button" (click)="approve(app)">
-                  <mat-icon>check_circle</mat-icon>
-                  Approve
-                </button>
-              }
+                @if (canScreen(app)) {
+                  <button mat-menu-item type="button" (click)="moveStatus(app, 'SCREENING')">
+                    <mat-icon>search</mat-icon>
+                    Screen
+                  </button>
+                }
+                @if (canRejectOrWithdraw(app)) {
+                  <button mat-menu-item type="button" (click)="openReview(app, 'REJECT')">
+                    <mat-icon>block</mat-icon>
+                    Reject
+                  </button>
+                  <button mat-menu-item type="button" (click)="openReview(app, 'WITHDRAW')">
+                    <mat-icon>undo</mat-icon>
+                    Withdraw
+                  </button>
+                }
+                @if (canApprove(app)) {
+                  <button mat-menu-item type="button" (click)="openReview(app, 'APPROVE')">
+                    <mat-icon>check_circle</mat-icon>
+                    Approve
+                  </button>
+                }
+              </mat-menu>
             }
           </td>
         </ng-container>
@@ -156,5 +171,6 @@
         <tr mat-row *matRowDef="let row; columns: tableColumns()"></tr>
       </table>
     }
+    <app-pager [total]="visible().length" [(page)]="page" />
   </mat-card>
 </main>

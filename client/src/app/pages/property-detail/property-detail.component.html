@@ -84,7 +84,7 @@
         <span class="count-badge">{{ units().length }}</span>
         <span class="spacer"></span>
       </div>
-      <table mat-table [dataSource]="units()" class="units-table">
+      <table mat-table [dataSource]="unitsInPage()" class="units-table">
         <ng-container matColumnDef="unitNumber">
           <th mat-header-cell *matHeaderCellDef>Unit #</th>
           <td mat-cell *matCellDef="let unit">{{ unit.unitNumber }}</td>
@@ -146,6 +146,7 @@
           <p>No units yet — add the first one with “Add unit”.</p>
         </div>
       }
+      <app-pager [total]="units().length" [(page)]="page" />
     </mat-card>
   } @else {
     <div class="loading-state" role="status">

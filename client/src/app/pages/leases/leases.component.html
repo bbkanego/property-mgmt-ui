@@ -118,7 +118,7 @@
         <p>No leases signed yet.</p>
       </div>
     } @else {
-      <table mat-table [dataSource]="leases()" class="leases-table">
+      <table mat-table [dataSource]="leasesInPage()" class="leases-table">
         <ng-container matColumnDef="id">
           <th mat-header-cell *matHeaderCellDef>#</th>
           <td mat-cell *matCellDef="let lease">{{ lease.id }}</td>
@@ -163,14 +163,25 @@
           <th mat-header-cell *matHeaderCellDef>Actions</th>
           <td mat-cell *matCellDef="let lease" class="actions-cell">
             @if (isActive(lease)) {
-              <button matButton="outlined" type="button" (click)="openRenew(lease)">
-                <mat-icon>autorenew</mat-icon>
-                Renew
+              <button
+                matIconButton
+                type="button"
+                [matMenuTriggerFor]="rowMenu"
+                aria-label="Actions for lease {{ lease.id }}"
+                data-test="row-menu-trigger"
+              >
+                <mat-icon>more_vert</mat-icon>
               </button>
-              <button matButton="outlined" type="button" (click)="openTerminate(lease)">
-                <mat-icon>remove_circle</mat-icon>
-                Terminate
-              </button>
+              <mat-menu #rowMenu="matMenu">
+                <button mat-menu-item type="button" (click)="openRenew(lease)">
+                  <mat-icon>autorenew</mat-icon>
+                  Renew
+                </button>
+                <button mat-menu-item type="button" (click)="openTerminate(lease)">
+                  <mat-icon>remove_circle</mat-icon>
+                  Terminate
+                </button>
+              </mat-menu>
             } @else {
               <span class="muted">—</span>
             }
@@ -181,5 +192,6 @@
         <tr mat-row *matRowDef="let row; columns: tableColumns()"></tr>
       </table>
     }
+    <app-pager [total]="leases().length" [(page)]="page" />
   </mat-card>
 </main>

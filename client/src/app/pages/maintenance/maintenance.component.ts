@@ -1,11 +1,12 @@
 import { Component, inject, signal, computed } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
-import { MatButton } from '@angular/material/button';
+import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatCard } from '@angular/material/card';
 import { MatTabGroup, MatTab } from '@angular/material/tabs';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatSelect, MatOption } from '@angular/material/select';
 import { MatIcon } from '@angular/material/icon';
+import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import {
   MatTable,
   MatColumnDef,
@@ -37,6 +38,7 @@ import {
   VendorDialog,
   DIALOG_WIDTH,
 } from '../../components/dialogs/dialogs.component';
+import { PagerComponent, pageSlice } from '../../components/pager/pager.component';
 
 /**
  * Server-enforced state machine (illegal moves → 409):
@@ -69,6 +71,7 @@ const NEXT_STATES: Record<WorkOrderStatus, WorkOrderStatus[]> = {
   selector: 'app-maintenance',
   imports: [
     MatButton,
+    MatIconButton,
     MatCard,
     MatTabGroup,
     MatTab,
@@ -77,6 +80,9 @@ const NEXT_STATES: Record<WorkOrderStatus, WorkOrderStatus[]> = {
     MatSelect,
     MatOption,
     MatIcon,
+    MatMenu,
+    MatMenuItem,
+    MatMenuTrigger,
     MatTable,
     MatColumnDef,
     MatHeaderCell,
@@ -87,6 +93,7 @@ const NEXT_STATES: Record<WorkOrderStatus, WorkOrderStatus[]> = {
     MatCellDef,
     MatRow,
     MatRowDef,
+    PagerComponent,
   ],
   templateUrl: './maintenance.component.html',
   styleUrl: './maintenance.component.scss',
@@ -131,6 +138,15 @@ export class MaintenanceComponent {
   /** Server filters for the work-order list. */
   readonly woPropertyFilter = signal<number | null>(null);
   readonly woStatusFilter = signal<WorkOrderStatus | null>(null);
+
+  // ---- Client-side paging (the backend endpoints take no page/size params) ----
+  /** One position per tab; the work-order filters reset it to 0. */
+  readonly woPage = signal(0);
+  readonly expensePage = signal(0);
+  readonly vendorPage = signal(0);
+  readonly workOrdersInPage = computed(() => pageSlice(this.workOrders(), () => this.woPage()));
+  readonly expensesInPage = computed(() => pageSlice(this.expenses(), () => this.expensePage()));
+  readonly vendorsInPage = computed(() => pageSlice(this.vendors(), () => this.vendorPage()));
 
   // ---- KPIs (reflect the work orders currently in view) ----
   readonly openCount = computed(() => this.workOrders().filter((order) => order.status === 'OPEN').length);

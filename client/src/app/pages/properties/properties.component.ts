@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, computed } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { MatButton } from '@angular/material/button';
@@ -19,6 +19,7 @@ import {
 import { PropertyService } from '../../services/property.service';
 import { AuthService } from '../../services/auth.service';
 import { PropertyCreateDialog, DIALOG_WIDTH } from '../../components/dialogs/dialogs.component';
+import { PagerComponent, pageSlice } from '../../components/pager/pager.component';
 import { apiErrorMessage } from '../../utils/api';
 import { labelize } from '../../utils/format';
 import type { PropertyDetailResponse, PropertyResponse, PropertyStatus } from '../../models/api-types';
@@ -48,6 +49,7 @@ import type { PropertyDetailResponse, PropertyResponse, PropertyStatus } from '.
     MatCellDef,
     MatRow,
     MatRowDef,
+    PagerComponent,
   ],
   templateUrl: './properties.component.html',
   styleUrl: './properties.component.scss',
@@ -64,6 +66,11 @@ export class PropertiesComponent {
   readonly auth = inject(AuthService);
 
   readonly properties = signal<PropertyResponse[]>([]);
+
+  // ---- Client-side paging (the backend takes no page/size params) ----
+  readonly page = signal(0);
+  readonly propertiesInPage = computed(() => pageSlice(this.properties(), () => this.page()));
+
   readonly errorMessage = signal<string | null>(null);
   readonly successMessage = signal<string | null>(null);
   readonly tableColumns = ['name', 'address', 'units', 'status', 'actions'] as const;

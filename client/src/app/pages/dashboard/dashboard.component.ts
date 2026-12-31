@@ -18,6 +18,7 @@ import { PropertyService } from '../../services/property.service';
 import type { PropertyResponse, PropertyStatus } from '../../models/api-types';
 import { apiErrorMessage } from '../../utils/api';
 import { labelize } from '../../utils/format';
+import { PagerComponent, pageSlice } from '../../components/pager/pager.component';
 
 /**
  * Dashboard shown after sign-in.
@@ -43,6 +44,7 @@ import { labelize } from '../../utils/format';
     MatCellDef,
     MatRow,
     MatRowDef,
+    PagerComponent,
   ],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
@@ -53,6 +55,10 @@ export class DashboardComponent {
 
   readonly profile = signal<UserProfile | null>(null);
   readonly propertyList = signal<PropertyResponse[]>([]);
+
+  // ---- Client-side paging (the backend takes no page/size params) ----
+  readonly page = signal(0);
+  readonly propertyListInPage = computed(() => pageSlice(this.propertyList(), () => this.page()));
   readonly errorMessage = signal<string | null>(null);
   readonly tableColumns = ['name', 'address', 'units', 'status'] as const;
 

@@ -1,10 +1,11 @@
 import { Component, inject, signal, computed } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
-import { MatButton } from '@angular/material/button';
+import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatCard } from '@angular/material/card';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatSelect, MatOption } from '@angular/material/select';
 import { MatIcon } from '@angular/material/icon';
+import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import {
   MatTable,
   MatColumnDef,
@@ -30,6 +31,7 @@ import type {
   PaymentResponse,
 } from '../../models/api-types';
 import { ChargeDialog, PaymentDialog, DIALOG_WIDTH } from '../../components/dialogs/dialogs.component';
+import { PagerComponent, pageSlice } from '../../components/pager/pager.component';
 
 /**
  * Billing: charges, payments, and the AR overdue scan.
@@ -46,12 +48,16 @@ import { ChargeDialog, PaymentDialog, DIALOG_WIDTH } from '../../components/dial
   selector: 'app-billing',
   imports: [
     MatButton,
+    MatIconButton,
     MatCard,
     MatFormField,
     MatLabel,
     MatSelect,
     MatOption,
     MatIcon,
+    MatMenu,
+    MatMenuItem,
+    MatMenuTrigger,
     MatTable,
     MatColumnDef,
     MatHeaderCell,
@@ -62,6 +68,7 @@ import { ChargeDialog, PaymentDialog, DIALOG_WIDTH } from '../../components/dial
     MatCellDef,
     MatRow,
     MatRowDef,
+    PagerComponent,
   ],
   templateUrl: './billing.component.html',
   styleUrl: './billing.component.scss',
@@ -93,6 +100,19 @@ export class BillingComponent {
       : ['id', 'contract', 'description', 'amount', 'dueDate', 'frequency', 'status'],
   );
   readonly paymentColumns = ['id', 'contract', 'amount', 'paidOn', 'method', 'settled'] as const;
+
+  // ---- Client-side paging (the backend endpoints take no page/size params) ----
+  /** The charges card shares ONE position between the overdue and the normal
+   *  view — only one table is on screen at a time. Filters reset it to 0. */
+  readonly chargePage = signal(0);
+  readonly paymentPage = signal(0);
+  readonly chargesInTotal = computed(() =>
+    this.showOverdue() ? this.overdueCharges().length : this.charges().length,
+  );
+  readonly chargesInPage = computed(() =>
+    pageSlice(this.showOverdue() ? this.overdueCharges() : this.charges(), () => this.chargePage()),
+  );
+  readonly paymentsInPage = computed(() => pageSlice(this.payments(), () => this.paymentPage()));
 
   // ---- KPIs (reflect the charges currently in view) ----
   readonly openCount = computed(() => this.charges().filter((c) => c.status === 'OPEN').length);
@@ -171,6 +191,7 @@ export class BillingComponent {
   toggleOverdue(): void {
     const showing = this.showOverdue();
     this.showOverdue.set(!showing);
+    this.chargePage.set(0);
     if (!showing) {
       this.api.listOverdueCharges().subscribe({
         next: (items) => {

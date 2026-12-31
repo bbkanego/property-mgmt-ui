@@ -119,7 +119,7 @@
         <mat-label>Lease</mat-label>
         <mat-select
           [value]="chargeLeaseFilter()"
-          (selectionChange)="chargeLeaseFilter.set($event.value); reload()"
+          (selectionChange)="chargeLeaseFilter.set($event.value); chargePage.set(0); reload()"
         >
           <mat-option [value]="null">All leases</mat-option>
           @for (lease of leases(); track lease.id) {
@@ -149,7 +149,7 @@
           Showing {{ overdueCharges().length }} overdue
           {{ overdueCharges().length === 1 ? 'charge' : 'charges' }}.
         </p>
-        <table mat-table [dataSource]="overdueCharges()" class="charges-table">
+        <table mat-table [dataSource]="chargesInPage()" class="charges-table">
           <ng-container matColumnDef="id">
             <th mat-header-cell *matHeaderCellDef>#</th>
             <td mat-cell *matCellDef="let charge">{{ charge.id }}</td>
@@ -191,10 +191,21 @@
             <th mat-header-cell *matHeaderCellDef>Actions</th>
             <td mat-cell *matCellDef="let charge" class="actions-cell">
               @if (canVoid(charge)) {
-                <button matButton="outlined" type="button" (click)="voidCharge(charge)">
-                  <mat-icon>block</mat-icon>
-                  Void
+                <button
+                  matIconButton
+                  type="button"
+                  [matMenuTriggerFor]="rowMenu"
+                  aria-label="Actions for charge {{ charge.id }}"
+                  data-test="row-menu-trigger"
+                >
+                  <mat-icon>more_vert</mat-icon>
                 </button>
+                <mat-menu #rowMenu="matMenu">
+                  <button mat-menu-item type="button" (click)="voidCharge(charge)">
+                    <mat-icon>block</mat-icon>
+                    Void
+                  </button>
+                </mat-menu>
               }
             </td>
           </ng-container>
@@ -209,7 +220,7 @@
           <p>No charges in this view.</p>
         </div>
       } @else {
-        <table mat-table [dataSource]="charges()" class="charges-table">
+        <table mat-table [dataSource]="chargesInPage()" class="charges-table">
           <ng-container matColumnDef="id">
             <th mat-header-cell *matHeaderCellDef>#</th>
             <td mat-cell *matCellDef="let charge">{{ charge.id }}</td>
@@ -251,10 +262,21 @@
             <th mat-header-cell *matHeaderCellDef>Actions</th>
             <td mat-cell *matCellDef="let charge" class="actions-cell">
               @if (canVoid(charge)) {
-                <button matButton="outlined" type="button" (click)="voidCharge(charge)">
-                  <mat-icon>block</mat-icon>
-                  Void
+                <button
+                  matIconButton
+                  type="button"
+                  [matMenuTriggerFor]="rowMenu"
+                  aria-label="Actions for charge {{ charge.id }}"
+                  data-test="row-menu-trigger"
+                >
+                  <mat-icon>more_vert</mat-icon>
                 </button>
+                <mat-menu #rowMenu="matMenu">
+                  <button mat-menu-item type="button" (click)="voidCharge(charge)">
+                    <mat-icon>block</mat-icon>
+                    Void
+                  </button>
+                </mat-menu>
               } @else {
                 <span class="muted">—</span>
               }
@@ -265,6 +287,7 @@
         </table>
       }
     }
+    <app-pager [total]="chargesInTotal()" [(page)]="chargePage" />
   </mat-card>
 
   <mat-card class="list-card">
@@ -280,7 +303,7 @@
         <p>No payments recorded yet.</p>
       </div>
     } @else {
-      <table mat-table [dataSource]="payments()" class="payments-table">
+      <table mat-table [dataSource]="paymentsInPage()" class="payments-table">
         <ng-container matColumnDef="id">
           <th mat-header-cell *matHeaderCellDef>#</th>
           <td mat-cell *matCellDef="let payment">{{ payment.id }}</td>
@@ -333,5 +356,6 @@
         <tr mat-row *matRowDef="let row; columns: paymentColumns"></tr>
       </table>
     }
+    <app-pager [total]="payments().length" [(page)]="paymentPage" />
   </mat-card>
 </main>

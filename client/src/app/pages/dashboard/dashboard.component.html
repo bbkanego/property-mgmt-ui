@@ -61,7 +61,7 @@
       <span class="count-badge">{{ propertyList().length }}</span>
       <span class="spacer"></span>
     </div>
-    <table mat-table [dataSource]="propertyList()" class="properties-table">
+    <table mat-table [dataSource]="propertyListInPage()" class="properties-table">
       <ng-container matColumnDef="name">
         <th mat-header-cell *matHeaderCellDef>Name</th>
         <td mat-cell *matCellDef="let property">{{ property.name }}</td>
@@ -89,5 +89,6 @@
       <tr mat-header-row *matHeaderRowDef="tableColumns"></tr>
       <tr mat-row *matRowDef="let row; columns: tableColumns"></tr>
     </table>
+    <app-pager [total]="propertyList().length" [(page)]="page" />
   </mat-card>
 </main>

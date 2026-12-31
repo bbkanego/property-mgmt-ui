@@ -1,9 +1,12 @@
 import { Component, inject, signal, computed } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import {
+  AbstractControl,
   FormBuilder,
   FormControl,
   FormGroup,
   FormArray,
+  ValidationErrors,
   Validators,
   ReactiveFormsModule,
 } from '@angular/forms';
@@ -44,6 +47,8 @@ import type {
   PaymentMethod,
   LeaseResponse,
   WorkOrderResponse,
+  ApplicationResponse,
+  ApplicationStatus,
   CreateOwnerRequest,
   UpdateOwnerRequest,
   UpdatePropertyRequest,
@@ -54,6 +59,8 @@ import type {
   CreateChargeRequest,
   CreatePaymentRequest,
   CreateApplicationRequest,
+  UpdateApplicationRequest,
+  ApplicationApprovalResponse,
   CreateLeaseRequest,
   RenewLeaseRequest,
   CreateDisbursementRequest,
@@ -1830,8 +1837,11 @@ export class LeaseTerminateDialog {
 // every property are fetched in parallel when the dialog opens and both
 // selects filter from that map — the property list only offers properties
 // with at least one VACANT unit, and the unit picker only that property's
-// vacancies. The intake groups (move-in date, household, employment,
-// emergency contact) are all optional, mirroring the server's policy.
+// vacancies. Applicant email, phone, desired move-in date and SSN are
+// required, mirroring the server's policy; household, employment and
+// emergency contact stay optional. The SSN shows plaintext while focused
+// and masks on blur; the server encrypts it at rest and never echoes it
+// back.
 // ---------------------------------------------------------------------------
 
 export interface ApplicationDialogData {
@@ -1842,6 +1852,18 @@ export interface ApplicationDialogData {
 function vacantUnitLabel(unit: UnitResponse): string {
   const size = `${unit.bedrooms} bd · ${unit.bathrooms} ba`;
   return `${unit.unitNumber} — ${size} — ${formatAmount(unit.monthlyRent)}/mo`;
+}
+
+/**
+ * Required SSN validator: empty fails, otherwise the value must match the
+ * server's `^\d{3}-?\d{2}-?\d{4}$` pattern (dashes optional). A single
+ * custom check covers both so a malformed value doesn't also report as
+ * missing.
+ */
+function validateSsn(control: AbstractControl): ValidationErrors | null {
+  const value = (control.value ?? '').trim();
+  if (value === '') return { required: true };
+  return /^\d{3}-?\d{2}-?\d{4}$/.test(value) ? null : { ssnPattern: true };
 }
 
 @Component({
@@ -1895,17 +1917,30 @@ function vacantUnitLabel(unit: UnitResponse): string {
           <input matInput formControlName="applicantName" />
         </mat-form-field>
         <mat-form-field>
-          <mat-label>Applicant email (optional)</mat-label>
+          <mat-label>Applicant email</mat-label>
           <input matInput formControlName="applicantEmail" type="email" />
         </mat-form-field>
         <mat-form-field>
-          <mat-label>Applicant phone (optional)</mat-label>
+          <mat-label>Applicant phone</mat-label>
           <input matInput formControlName="applicantPhone" />
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>SSN</mat-label>
+          <input
+            matInput
+            [value]="ssnDisplay()"
+            (focus)="ssnFocused.set(true)"
+            (blur)="onSsnBlur()"
+            (input)="onSsnInput($event)"
+            placeholder="123-45-6789"
+            autocomplete="off"
+          />
+          <mat-hint>We will run a soft credit check to check your credit status</mat-hint>
         </mat-form-field>
 
         <p class="dialog-section">Desired move-in</p>
         <mat-form-field>
-          <mat-label>Move-in date (optional)</mat-label>
+          <mat-label>Move-in date</mat-label>
           <input matInput [matDatepicker]="moveInPicker" formControlName="desiredMoveInDate" />
           <mat-datepicker-toggle matSuffix [for]="moveInPicker" />
           <mat-datepicker #moveInPicker />
@@ -2020,13 +2055,16 @@ export class ApplicationDialog {
   readonly unitsByProperty = signal<Record<number, UnitResponse[]>>({});
   readonly unitsLoading = signal(true);
 
+  /** The SSN field shows plaintext while focused and masks on blur. */
+  readonly ssnFocused = signal(false);
+
   readonly form = this.fb.group({
     propertyId: [null as number | null, Validators.required],
     unitId: [null as number | null, Validators.required],
     applicantName: ['', Validators.required],
-    applicantEmail: [''],
-    applicantPhone: [''],
-    desiredMoveInDate: [null as Date | null],
+    applicantEmail: ['', Validators.required, Validators.email, Validators.maxLength(255)],
+    applicantPhone: ['', Validators.required, Validators.maxLength(32)],
+    desiredMoveInDate: [null as Date | null, Validators.required],
     householdAdults: this.fb.control<number | null>(null, Validators.min(0)),
     householdChildren: this.fb.control<number | null>(null, Validators.min(0)),
     householdPets: this.fb.control<number | null>(null, Validators.min(0)),
@@ -2035,6 +2073,28 @@ export class ApplicationDialog {
     emergencyContactName: ['', Validators.maxLength(125)],
     emergencyContactRelationship: ['', Validators.maxLength(64)],
     emergencyContactPhone: ['', Validators.maxLength(32)],
+    // Required at filing; pattern-checked like the server, masked on blur (ssnDisplay).
+    ssn: ['', validateSsn],
+  });
+
+  /**
+   * Signal mirror of the propertyId control. computed() only re-runs when a
+   * tracked signal changes, and FormControl.value is a plain property — reading
+   * it inside a computed would freeze that computed at its first value forever,
+   * so anything derived from the selection goes through this mirror instead.
+   */
+  readonly selectedPropertyId = toSignal(this.form.controls.propertyId.valueChanges, {
+    initialValue: this.form.controls.propertyId.value,
+  });
+
+  /**
+   * What the SSN field displays: the raw value while the field is focused,
+   * bullets with dashes preserved once it loses focus. The form control
+   * always keeps the unmasked value (see onSsnInput).
+   */
+  readonly ssnDisplay = computed(() => {
+    const raw = this.form.controls.ssn.value ?? '';
+    return this.ssnFocused() ? raw : raw.replace(/\d/g, '•');
   });
 
   /** Properties that actually have at least one vacant unit. */
@@ -2044,7 +2104,7 @@ export class ApplicationDialog {
 
   /** Vacant units of the selected property (none until one is chosen). */
   readonly vacantUnitsForSelectedProperty = computed(() => {
-    const id = this.form.controls.propertyId.value;
+    const id = this.selectedPropertyId();
     return id !== null ? this.vacantUnits(id) : [];
   });
 
@@ -2082,17 +2142,25 @@ export class ApplicationDialog {
     this.form.controls.unitId.setValue(vacancies.length === 1 ? vacancies[0].id : null);
   }
 
+  /** Keep the (unmasked) form control in sync with what the user types. */
+  onSsnInput(event: Event): void {
+    this.form.controls.ssn.setValue((event.target as HTMLInputElement).value);
+  }
+
+  /** The digits mask themselves once the field loses focus. */
+  onSsnBlur(): void {
+    this.ssnFocused.set(false);
+  }
+
   submit(): void {
     if (this.form.invalid) return;
     this.submitting.set(true);
     const request: CreateApplicationRequest = {
       unitId: this.form.controls.unitId.value!,
       applicantName: this.form.controls.applicantName.value!.trim(),
-      applicantEmail: this.form.controls.applicantEmail.value?.trim() || undefined,
-      applicantPhone: this.form.controls.applicantPhone.value?.trim() || undefined,
-      desiredMoveInDate: this.form.controls.desiredMoveInDate.value
-        ? wireDate(this.form.controls.desiredMoveInDate.value)
-        : undefined,
+      applicantEmail: this.form.controls.applicantEmail.value!.trim(),
+      applicantPhone: this.form.controls.applicantPhone.value!.trim(),
+      desiredMoveInDate: wireDate(this.form.controls.desiredMoveInDate.value!),
       householdAdults: wireNumber(this.form.controls.householdAdults.value),
       householdChildren: wireNumber(this.form.controls.householdChildren.value),
       householdPets: wireNumber(this.form.controls.householdPets.value),
@@ -2101,6 +2169,7 @@ export class ApplicationDialog {
       emergencyContactName: this.form.controls.emergencyContactName.value!.trim() || undefined,
       emergencyContactRelationship: this.form.controls.emergencyContactRelationship.value!.trim() || undefined,
       emergencyContactPhone: this.form.controls.emergencyContactPhone.value!.trim() || undefined,
+      ssn: this.form.controls.ssn.value!.trim(),
     };
     this.leasing.createApplication(request).subscribe({
       next: (result) => {
@@ -2108,6 +2177,379 @@ export class ApplicationDialog {
         this.ref.close(result);
       },
       error: (err) => {
+        this.errorMessage.set(apiErrorMessage(err));
+        this.submitting.set(false);
+      },
+    });
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Application view dialog — read-only detail popup opened from the pipeline
+// table's row menu. It re-fetches by id (GET /api/applications/{id}) so the
+// popup always shows the latest state, not a stale row snapshot.
+// ---------------------------------------------------------------------------
+
+export interface ApplicationViewDialogData {
+  applicationId: number;
+}
+
+@Component({
+  selector: 'application-view-dialog',
+  imports: [MatDialogModule, MatButton],
+  template: `
+    <h2 mat-dialog-title>Application #{{ applicationId }}</h2>
+    <mat-dialog-content>
+      @if (errorMessage()) {
+        <p class="dialog-error">{{ errorMessage() }}</p>
+      } @else if (!application()) {
+        <p class="dialog-hint">Loading application details…</p>
+      } @else if (application(); as app) {
+        <div class="detail-status">
+          <span [class]="statusPillClass(app.status)">{{ statusLabel(app.status) }}</span>
+        </div>
+        <table class="detail-table">
+          <tr>
+            <th>Applicant</th>
+            <td>
+              <span class="detail-name">{{ app.applicantName }}</span>
+              @if (app.applicantEmail) {
+                <span class="detail-sub">{{ app.applicantEmail }}</span>
+              }
+              @if (app.applicantPhone) {
+                <span class="detail-sub">{{ app.applicantPhone }}</span>
+              }
+            </td>
+          </tr>
+          <tr>
+            <th>Unit</th>
+            <td>{{ app.unitNumber }}</td>
+          </tr>
+          <tr>
+            <th>Desired move-in</th>
+            <td>{{ app.desiredMoveInDate ?? 'Not provided' }}</td>
+          </tr>
+          <tr>
+            <th>Household</th>
+            <td>{{ householdLabel(app) }}</td>
+          </tr>
+          <tr>
+            <th>Employer</th>
+            <td>{{ app.employer || 'Not provided' }}</td>
+          </tr>
+          <tr>
+            <th>Annual income</th>
+            <td>{{ incomeLabel(app) }}</td>
+          </tr>
+          <tr>
+            <th>Emergency contact</th>
+            <td>{{ emergencyLabel(app) }}</td>
+          </tr>
+        </table>
+      }
+    </mat-dialog-content>
+    <mat-dialog-actions align="end">
+      <button mat-button mat-dialog-close>Close</button>
+    </mat-dialog-actions>
+  `,
+  styles: [
+    `
+      .detail-status {
+        margin: 0 0 0.75rem;
+      }
+      .detail-table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      .detail-table th {
+        width: 11rem;
+        text-align: left;
+        padding: 0.35rem 0.75rem 0.35rem 0;
+        font-size: 12px;
+        font-weight: 500;
+        color: #6b7280;
+        vertical-align: top;
+      }
+      .detail-table td {
+        padding: 0.35rem 0;
+        font-size: 13px;
+        color: #374151;
+      }
+      .detail-name {
+        display: block;
+        font-weight: 500;
+      }
+      .detail-sub {
+        display: block;
+        font-size: 12px;
+        color: #6b7280;
+      }
+      .dialog-error {
+        color: #b91c1c;
+        margin: 0 0 0.75rem;
+      }
+      .dialog-hint {
+        margin: 0 0 0.75rem;
+        color: #6b7280;
+      }
+    `,
+  ],
+})
+export class ApplicationViewDialog {
+  private readonly data = inject<ApplicationViewDialogData>(MAT_DIALOG_DATA);
+  private readonly leasing = inject(LeasingService);
+
+  readonly applicationId = this.data.applicationId;
+  readonly application = signal<ApplicationResponse | null>(null);
+  readonly errorMessage = signal<string | null>(null);
+
+  constructor() {
+    this.leasing.getApplication(this.data.applicationId).subscribe({
+      next: (app) => this.application.set(app),
+      error: (err) => this.errorMessage.set(apiErrorMessage(err)),
+    });
+  }
+
+  statusLabel(status: ApplicationStatus): string {
+    return labelize(status);
+  }
+
+  /** Application status → full status-pill class list (base + variant). */
+  statusPillClass(status: ApplicationStatus): string {
+    switch (status) {
+      case 'APPROVED':
+        return 'status-pill ok';
+      case 'REJECTED':
+        return 'status-pill danger';
+      case 'SCREENING':
+        return 'status-pill warn';
+      case 'WITHDRAWN':
+        return 'status-pill'; // neutral
+      default:
+        return 'status-pill info'; // SUBMITTED
+    }
+  }
+
+  /** Household counts joined with middots; singular/plural aware. */
+  householdLabel(app: ApplicationResponse): string {
+    const parts: string[] = [];
+    // The wire format sends explicit nulls for unfilled fields, so check
+    // for both null and undefined (loose != null covers both).
+    if (app.householdAdults != null) {
+      parts.push(`${app.householdAdults} adult${app.householdAdults === 1 ? '' : 's'}`);
+    }
+    if (app.householdChildren != null) {
+      parts.push(`${app.householdChildren} child${app.householdChildren === 1 ? '' : 'ren'}`);
+    }
+    if (app.householdPets != null) {
+      parts.push(`${app.householdPets} pet${app.householdPets === 1 ? '' : 's'}`);
+    }
+    return parts.length > 0 ? parts.join(' · ') : 'Not provided';
+  }
+
+  incomeLabel(app: ApplicationResponse): string {
+    return app.annualIncome != null ? formatAmount(app.annualIncome) : 'Not provided';
+  }
+
+  emergencyLabel(app: ApplicationResponse): string {
+    if (!app.emergencyContactName) return 'Not provided';
+    const relationship = app.emergencyContactRelationship
+      ? ` (${app.emergencyContactRelationship})`
+      : '';
+    const phone = app.emergencyContactPhone ? ` — ${app.emergencyContactPhone}` : '';
+    return `${app.emergencyContactName}${relationship}${phone}`;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Application review dialog — the decision form for Reject / Withdraw /
+// Approve. Every decision records a reviewer comment (required in the UI
+// for all three; the server additionally requires comment + reasons for
+// REJECTED / WITHDRAWN and refuses review fields on any other move).
+// ---------------------------------------------------------------------------
+
+/** The decision this dialog instance is configured for. */
+export type ApplicationReviewAction = 'REJECT' | 'WITHDRAW' | 'APPROVE';
+
+export interface ApplicationReviewDialogData {
+  application: ApplicationResponse;
+  action: ApplicationReviewAction;
+}
+
+/**
+ * What the dialog closes with after a successful decision:
+ *  - APPROVE → the approval triple (application + tenant + lease);
+ *  - REJECT / WITHDRAW → the updated application row.
+ * Pages discriminate on `kind`.
+ */
+export type ApplicationReviewDialogResult =
+  | { kind: 'approval'; approval: ApplicationApprovalResponse }
+  | { kind: 'decision'; application: ApplicationResponse };
+
+/**
+ * Reason label sets for REJECT / WITHDRAW. These labels are the wire
+ * contract with the server: they are stored verbatim and validated against
+ * ApplicationService's REJECT_REASONS / WITHDRAW_REASONS constants — change
+ * both sides together.
+ */
+const REJECT_REASONS = [
+  'Bad Credit',
+  'Background Check Failed',
+  'Income Insufficient',
+  'Visa/Citizenship Issues',
+];
+const WITHDRAW_REASONS = ['Applicant backed out', 'Non availability of Units'];
+
+@Component({
+  selector: 'app-application-review-dialog',
+  imports: [
+    ReactiveFormsModule,
+    MatDialogModule,
+    MatButton,
+    MatFormField,
+    MatLabel,
+    MatHint,
+    MatInput,
+    MatSelect,
+    MatOption,
+  ],
+  template: `
+    <h2 mat-dialog-title>{{ heading }}</h2>
+    <mat-dialog-content>
+      @if (errorMessage()) {
+        <p class="dialog-error">{{ errorMessage() }}</p>
+      }
+      <p class="dialog-hint">{{ intro }}</p>
+      <form [formGroup]="form" (ngSubmit)="submit()">
+        @if (action !== 'APPROVE') {
+          <mat-form-field>
+            <mat-label>Reasons</mat-label>
+            <mat-select formControlName="reasons" multiple>
+              @for (reason of reasonOptions; track reason) {
+                <mat-option [value]="reason">{{ reason }}</mat-option>
+              }
+            </mat-select>
+            <mat-hint>At least one required</mat-hint>
+          </mat-form-field>
+        }
+        <mat-form-field>
+          <mat-label>Reviewer comment</mat-label>
+          <textarea matInput formControlName="comment" rows="3"></textarea>
+          <mat-hint>Required — stored with the decision</mat-hint>
+        </mat-form-field>
+      </form>
+    </mat-dialog-content>
+    <mat-dialog-actions align="end">
+      <button mat-button mat-dialog-close>Cancel</button>
+      <button mat-flat-button color="primary" (click)="submit()" [disabled]="form.invalid || submitting()">
+        {{ submitLabel }}
+      </button>
+    </mat-dialog-actions>
+  `,
+  styles: [
+    `
+      /* mat-form-field is inline-flex with a 180px infix by default, so bare
+         form fields flow side-by-side and leave the right half of the dialog
+         empty. A grid form blockifies each field and stretches it to the full
+         modal-body width; the infix's flex-grow then fills it (no truncation).
+         Stacking also removes the shared inline line-box that overflowed
+         mat-dialog-content and produced a phantom scrollbar. */
+      mat-dialog-content form {
+        display: grid;
+        gap: 0.5rem;
+      }
+      mat-dialog-content mat-form-field {
+        width: 100%;
+      }
+      .dialog-error {
+        color: #b91c1c;
+        margin: 0 0 0.75rem;
+      }
+      .dialog-hint {
+        margin: 0 0 0.75rem;
+        color: #6b7280;
+      }
+    `,
+  ],
+})
+export class ApplicationReviewDialog {
+  private readonly fb = inject(FormBuilder);
+  private readonly data = inject<ApplicationReviewDialogData>(MAT_DIALOG_DATA);
+  private readonly ref = inject(MatDialogRef<ApplicationReviewDialog>);
+  private readonly leasing = inject(LeasingService);
+
+  readonly application = this.data.application;
+  readonly action = this.data.action;
+
+  readonly errorMessage = signal<string | null>(null);
+  readonly submitting = signal(false);
+
+  /** Reason options for this decision; APPROVE is comment-only. */
+  readonly reasonOptions: string[] =
+    this.action === 'REJECT' ? REJECT_REASONS
+    : this.action === 'WITHDRAW' ? WITHDRAW_REASONS
+    : [];
+
+  readonly heading =
+    this.action === 'APPROVE'
+      ? `Approve application #${this.application.id}`
+      : this.action === 'REJECT'
+        ? `Reject application #${this.application.id}`
+        : `Withdraw application #${this.application.id}`;
+
+  readonly intro =
+    `Applicant ${this.application.applicantName} — unit ${this.application.unitNumber}.` +
+    (this.action === 'APPROVE'
+      ? ' Approving creates the tenant and lease in one step.'
+      : '');
+
+  readonly submitLabel =
+    this.action === 'APPROVE' ? 'Approve' : this.action === 'REJECT' ? 'Reject' : 'Withdraw';
+
+  readonly form = this.fb.group({
+    // Every decision records a reviewer comment. The server requires it for
+    // reject/withdraw (400 otherwise); the UI requires it for approve too.
+    comment: ['', Validators.required],
+    // Reasons only exist for reject/withdraw, where at least one is required
+    // (Validators.required treats an empty array as missing). Explicit
+    // fb.control<string[]> typing — an array-literal initializer would make
+    // the group's type inference collapse the element type to string.
+    reasons: this.fb.control<string[]>(
+      [],
+      this.action === 'APPROVE' ? null : Validators.required,
+    ),
+  });
+
+  submit(): void {
+    if (this.form.invalid) return;
+    const comment = this.form.controls.comment.value!.trim();
+    this.submitting.set(true);
+    if (this.action === 'APPROVE') {
+      this.leasing.approveApplication(this.application.id, comment).subscribe({
+        next: (approval) => {
+          this.submitting.set(false);
+          this.ref.close({ kind: 'approval', approval });
+        },
+        error: (err) => {
+          // e.g. 409 when the unit is under maintenance or already leased.
+          this.errorMessage.set(apiErrorMessage(err));
+          this.submitting.set(false);
+        },
+      });
+      return;
+    }
+    const request: UpdateApplicationRequest = {
+      status: this.action === 'REJECT' ? 'REJECTED' : 'WITHDRAWN',
+      reviewComment: comment,
+      reviewReasons: this.form.controls.reasons.value ?? [],
+    };
+    this.leasing.updateApplication(this.application.id, request).subscribe({
+      next: (updated) => {
+        this.submitting.set(false);
+        this.ref.close({ kind: 'decision', application: updated });
+      },
+      error: (err) => {
+        // e.g. 400 when a reason label is not in the server's fixed set.
         this.errorMessage.set(apiErrorMessage(err));
         this.submitting.set(false);
       },

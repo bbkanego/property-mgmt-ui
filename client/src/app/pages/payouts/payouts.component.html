@@ -58,7 +58,7 @@
         <mat-label>Filter by owner</mat-label>
         <mat-select
           [value]="filterOwnerId()"
-          (selectionChange)="filterOwnerId.set($event.value); reload()"
+          (selectionChange)="filterOwnerId.set($event.value); payoutPage.set(0); reload()"
         >
           <mat-option [value]="null">No owner filter</mat-option>
           @for (owner of owners(); track owner.id) {
@@ -70,7 +70,7 @@
         <mat-label>Filter by property</mat-label>
         <mat-select
           [value]="filterPropertyId()"
-          (selectionChange)="filterPropertyId.set($event.value); reload()"
+          (selectionChange)="filterPropertyId.set($event.value); payoutPage.set(0); reload()"
         >
           <mat-option [value]="null">No property filter</mat-option>
           @for (property of properties(); track property.id) {
@@ -95,7 +95,7 @@
         <p>No payouts in this view — pay an owner to see one here.</p>
       </div>
     } @else {
-      <table mat-table [dataSource]="disbursements()" class="disbursements-table">
+      <table mat-table [dataSource]="disbursementsInPage()" class="disbursements-table">
         <ng-container matColumnDef="id">
           <th mat-header-cell *matHeaderCellDef>#</th>
           <td mat-cell *matCellDef="let row">{{ row.id }}</td>
@@ -138,5 +138,6 @@
         <tr mat-row *matRowDef="let row; columns: disbursementColumns"></tr>
       </table>
     }
+    <app-pager [total]="disbursements().length" [(page)]="payoutPage" />
   </mat-card>
 </main>

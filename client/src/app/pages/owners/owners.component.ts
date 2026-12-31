@@ -1,8 +1,9 @@
 import { Component, inject, signal, computed } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
-import { MatButton } from '@angular/material/button';
+import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatCard } from '@angular/material/card';
 import { MatIcon } from '@angular/material/icon';
+import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import {
   MatTable,
   MatColumnDef,
@@ -20,6 +21,7 @@ import { AuthService } from '../../services/auth.service';
 import { apiErrorMessage } from '../../utils/api';
 import type { OwnerResponse } from '../../models/api-types';
 import { OwnerDialog, DIALOG_WIDTH } from '../../components/dialogs/dialogs.component';
+import { PagerComponent, pageSlice } from '../../components/pager/pager.component';
 
 /**
  * Owners page: list with create/edit handled in a dialog.
@@ -29,7 +31,8 @@ import { OwnerDialog, DIALOG_WIDTH } from '../../components/dialogs/dialogs.comp
  */
 @Component({
   selector: 'app-owners',
-  imports: [MatButton, MatCard, MatIcon,
+  imports: [MatButton, MatIconButton, MatCard, MatIcon,
+    MatMenu, MatMenuItem, MatMenuTrigger,
     MatTable,
     MatColumnDef,
     MatHeaderCell,
@@ -40,6 +43,7 @@ import { OwnerDialog, DIALOG_WIDTH } from '../../components/dialogs/dialogs.comp
     MatCellDef,
     MatRow,
     MatRowDef,
+    PagerComponent,
   ],
   templateUrl: './owners.component.html',
   styleUrl: './owners.component.scss',
@@ -55,6 +59,10 @@ export class OwnersComponent {
   readonly auth = inject(AuthService);
 
   readonly owners = signal<OwnerResponse[]>([]);
+
+  // ---- Client-side paging (the backend takes no page/size params) ----
+  readonly page = signal(0);
+  readonly ownersInPage = computed(() => pageSlice(this.owners(), () => this.page()));
   readonly errorMessage = signal<string | null>(null);
   readonly successMessage = signal<string | null>(null);
   /** The actions column (Edit) exists only for roles that can write. */

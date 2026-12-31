@@ -30,6 +30,7 @@ import type {
   UnitStatus,
 } from '../../models/api-types';
 import { PropertyEditDialog, UnitAddDialog, DIALOG_WIDTH } from '../../components/dialogs/dialogs.component';
+import { PagerComponent, pageSlice } from '../../components/pager/pager.component';
 
 /**
  * Property detail page: edit the property and add units via dialogs.
@@ -60,6 +61,7 @@ import { PropertyEditDialog, UnitAddDialog, DIALOG_WIDTH } from '../../component
     MatCellDef,
     MatRow,
     MatRowDef,
+    PagerComponent,
   ],
   templateUrl: './property-detail.component.html',
   styleUrl: './property-detail.component.scss',
@@ -81,6 +83,10 @@ export class PropertyDetailComponent {
 
   readonly property = signal<PropertyDetailResponse | null>(null);
   readonly units = signal<UnitResponse[]>([]);
+
+  // ---- Client-side paging (the backend takes no page/size params) ----
+  readonly page = signal(0);
+  readonly unitsInPage = computed(() => pageSlice(this.units(), () => this.page()));
   readonly owners = signal<OwnerResponse[]>([]);
   readonly errorMessage = signal<string | null>(null);
   readonly successMessage = signal<string | null>(null);

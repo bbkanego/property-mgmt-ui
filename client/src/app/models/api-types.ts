@@ -166,24 +166,26 @@ export interface ApplicationResponse {
   applicantPhone?: string;
   /** yyyy-mm-dd, when a move-in date was collected at filing. */
   desiredMoveInDate?: string;
-  householdAdults?: number;
-  householdChildren?: number;
-  householdPets?: number;
-  employer?: string;
-  annualIncome?: number;
-  emergencyContactName?: string;
-  emergencyContactRelationship?: string;
-  emergencyContactPhone?: string;
+  // Optional intake fields the server echoes back as explicit null when
+  // they were not collected — consumers must check for both null/undefined.
+  householdAdults?: number | null;
+  householdChildren?: number | null;
+  householdPets?: number | null;
+  employer?: string | null;
+  annualIncome?: number | null;
+  emergencyContactName?: string | null;
+  emergencyContactRelationship?: string | null;
+  emergencyContactPhone?: string | null;
   status: ApplicationStatus;
 }
 
 export interface CreateApplicationRequest {
   unitId: number;
   applicantName: string;
-  applicantEmail?: string;
-  applicantPhone?: string;
-  /** yyyy-mm-dd (LocalDate on the wire). */
-  desiredMoveInDate?: string;
+  applicantEmail: string;
+  applicantPhone: string;
+  /** yyyy-mm-dd (LocalDate on the wire); required at filing. */
+  desiredMoveInDate: string;
   householdAdults?: number;
   householdChildren?: number;
   householdPets?: number;
@@ -192,12 +194,30 @@ export interface CreateApplicationRequest {
   emergencyContactName?: string;
   emergencyContactRelationship?: string;
   emergencyContactPhone?: string;
+  /** Required at filing; the server encrypts it at rest and never echoes it back. */
+  ssn: string;
 }
 
 export interface UpdateApplicationRequest {
   status?: ApplicationStatus;
   applicantEmail?: string;
   applicantPhone?: string;
+  /**
+   * Reviewer comment. REQUIRED (server-validated) with REJECTED / WITHDRAWN
+   * and refused on any other move; optional on the approve endpoint.
+   */
+  reviewComment?: string;
+  /**
+   * Reason labels behind a REJECTED / WITHDRAWN decision, at least one.
+   * The labels are the wire contract with the server's fixed sets —
+   * they must match ApplicationService's REJECT_REASONS / WITHDRAW_REASONS.
+   */
+  reviewReasons?: string[];
+}
+
+/** Body of PATCH /api/applications/{id}/approve — the optional approval note. */
+export interface ApproveApplicationRequest {
+  comment?: string;
 }
 
 /** Result of PATCH /api/applications/{id}/approve — tenant AND lease in one action. */

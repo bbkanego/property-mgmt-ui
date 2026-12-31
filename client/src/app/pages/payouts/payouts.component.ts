@@ -29,6 +29,7 @@ import type {
   DisbursementResponse,
 } from '../../models/api-types';
 import { DisbursementDialog, DIALOG_WIDTH } from '../../components/dialogs/dialogs.component';
+import { PagerComponent, pageSlice } from '../../components/pager/pager.component';
 
 /**
  * Owner payouts.
@@ -61,6 +62,7 @@ import { DisbursementDialog, DIALOG_WIDTH } from '../../components/dialogs/dialo
     MatCellDef,
     MatRow,
     MatRowDef,
+    PagerComponent,
   ],
   templateUrl: './payouts.component.html',
   styleUrl: './payouts.component.scss',
@@ -96,6 +98,13 @@ export class PayoutsComponent {
   /** Filters — one at a time in practice; server: ownerId wins if both sent. */
   readonly filterOwnerId = signal<number | null>(null);
   readonly filterPropertyId = signal<number | null>(null);
+
+  // ---- Client-side paging (the backend takes no page/size params) ----
+  /** Either filter changes the result set, so both reset the page to 0. */
+  readonly payoutPage = signal(0);
+  readonly disbursementsInPage = computed(() =>
+    pageSlice(this.disbursements(), () => this.payoutPage()),
+  );
 
   // ---- KPIs (reflect the payouts currently in view) ----
   readonly paidTotal = computed(() => this.disbursements().reduce((sum, row) => sum + row.amount, 0));

@@ -45,7 +45,12 @@ export class LeasingService {
     return this.http.get<ApplicationResponse>(`${API_BASE_URL}/api/applications/${id}`);
   }
 
-  /** PATCH /api/applications/{id} — screening / reject / withdraw only. */
+  /**
+   * PATCH /api/applications/{id} — screening / reject / withdraw only.
+   * REJECTED / WITHDRAWN must carry reviewComment plus at least one
+   * reviewReasons label from the action's fixed set (server-validated);
+   * the review fields are refused on any other move.
+   */
   updateApplication(id: number, request: UpdateApplicationRequest): Observable<ApplicationResponse> {
     return this.http.patch<ApplicationResponse>(
       `${API_BASE_URL}/api/applications/${id}`,
@@ -54,14 +59,15 @@ export class LeasingService {
   }
 
   /**
-   * PATCH /api/applications/{id}/approve — no body.
+   * PATCH /api/applications/{id}/approve — optional body { comment }.
    * One action creates the tenant AND the lease; the response carries all
-   * three objects (application, tenant, lease).
+   * three objects (application, tenant, lease). A comment is required by
+   * the UI for every approval; the server stores it when supplied.
    */
-  approveApplication(id: number): Observable<ApplicationApprovalResponse> {
+  approveApplication(id: number, comment?: string): Observable<ApplicationApprovalResponse> {
     return this.http.patch<ApplicationApprovalResponse>(
       `${API_BASE_URL}/api/applications/${id}/approve`,
-      null,
+      comment ? { comment } : null,
     );
   }
 
